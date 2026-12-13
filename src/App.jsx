@@ -243,7 +243,7 @@ export default function App() {
   }
 
   return (
-    <div className="portfolio">
+    <div className="portfolio futuristic-portfolio">
       <Effects3D />
       <Navbar />
       <Hero />
