@@ -1,0 +1,129 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap");
+
+/* BLACK + RED THEME. Import after index.css. */
+
+:root {
+  --cream: #000000;
+  --cream-light: #0b0708;
+  --cream-dark: #171012;
+  --navy: #f7f2f2;          /* now the light text colour */
+  --navy-soft: #e8dede;
+  --navy-light: #ffffff;
+  --blue: #e50f2a;          /* accent red */
+  --blue-light: #ff4356;
+  --text: #f7f2f2;
+  --text-soft: #b5a7a9;
+  --border: rgba(255, 255, 255, 0.11);
+  --border-light: rgba(255, 67, 86, 0.22);
+  --shadow: 0 18px 45px rgba(229, 15, 42, 0.16);
+  --shadow-heavy: 0 25px 70px rgba(0, 0, 0, 0.7);
+}
+
+html, body, .portfolio { background: #000; }
+h1, h2, h3, .nav-logo, .stat-card strong, .education-year { font-family: Sora, Inter, system-ui, sans-serif; }
+::selection { background: #e50f2a; color: #fff; }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { background: #e50f2a; }
+
+/* Sections that were navy */
+.skills-section, .projects-section, .resumes-section,
+.contact-section, .project-detail-hero, .gallery {
+  --cream: #f7f2f2;
+  color: var(--cream);
+}
+.skills-section, .resumes-section {
+  background: radial-gradient(ellipse at 100% 0%, rgba(229, 15, 42, 0.2), transparent 55%), #000;
+}
+.projects-section { background: #080405; }
+.contact-section, .project-detail-hero {
+  background: radial-gradient(ellipse at 50% 120%, rgba(229, 15, 42, 0.45), transparent 65%), #000;
+}
+
+/* Navbar */
+.navbar, .navbar-scrolled { background: rgba(0, 0, 0, 0.85); }
+.navbar-scrolled { border-bottom-color: rgba(229, 15, 42, 0.45); }
+
+/* Red buttons */
+.nav-contact, .nav-contact:hover,
+.hero-primary-button, .hero-primary-button:hover,
+.book-arrow, .book-arrow:hover:not(:disabled),
+.project-open-button, .project-open-button:hover,
+.resume-download, .resume-download:hover,
+.resume-tab.active,
+.project-detail-links a:not(.secondary),
+.certificate-item:hover .certificate-arrow,
+.mobile-menu-button, .spec-label {
+  background: #e50f2a;
+  color: #fff;
+  border-color: #e50f2a;
+}
+.nav-contact:hover, .hero-primary-button:hover,
+.project-open-button:hover, .resume-download:hover {
+  box-shadow: 0 0 34px rgba(229, 15, 42, 0.65);
+}
+.mobile-menu-button span { background: #fff; }
+.project-view strong { background: #e50f2a; color: #fff; }
+.backend-note > span { color: #fff; }
+
+/* Hero */
+.hero-section {
+  background: radial-gradient(circle at 78% 42%, rgba(229, 15, 42, 0.3), transparent 42%), #000;
+}
+.hero-grid-background {
+  opacity: 0.6;
+  background-image:
+    linear-gradient(rgba(229, 15, 42, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229, 15, 42, 0.14) 1px, transparent 1px);
+}
+.hero-glow-one, .hero-glow-two { background: rgba(229, 15, 42, 0.16); filter: blur(60px); }
+.hero-copy h1 span {
+  background-image: linear-gradient(90deg, #e50f2a, #ff6a75, #7a0012, #e50f2a);
+}
+.hero-meta i { box-shadow: 0 0 0 5px rgba(229, 15, 42, 0.2); }
+
+/* Photo and 3D shapes */
+.profile-frame {
+  background: conic-gradient(from 200deg, #e50f2a, #2a0006, #ff4356, #2a0006, #e50f2a);
+  box-shadow: 0 0 90px rgba(229, 15, 42, 0.5);
+}
+.profile-inner { border-color: #000; }
+.profile-orbit, .orbit-two { border-color: rgba(229, 15, 42, 0.3); }
+.h3-ring.r1 { border-color: rgba(229, 15, 42, 0.7); }
+.h3-ring.r2 { border-color: rgba(255, 255, 255, 0.18); }
+.h3-ring.r3 { border-color: rgba(255, 67, 86, 0.6); }
+.h3-orb, .h3-orb.o3 {
+  background: radial-gradient(circle at 30% 30%, #ff8a93, #e50f2a 45%, #1d0004);
+  box-shadow: 0 20px 50px rgba(229, 15, 42, 0.5);
+}
+.h3-cube .f { background: rgba(229, 15, 42, 0.12); border-color: rgba(255, 67, 86, 0.8); }
+
+/* Cards */
+.stat-card:hover, .certificate-item:hover, .experience-main-card:hover {
+  border-color: #e50f2a;
+  box-shadow: 0 20px 50px rgba(229, 15, 42, 0.22);
+}
+.experience-main-card { border-left: 3px solid #e50f2a; }
+.project-showcase-card.in-view:hover {
+  border-color: #e50f2a;
+  box-shadow: 0 40px 90px #000, 0 0 50px rgba(229, 15, 42, 0.35);
+}
+.skill-items span:hover, .live-link-list a:hover, .social-links a:hover,
+.resume-tab:not(.active):hover, .resume-preview-toggle:hover {
+  background: rgba(229, 15, 42, 0.18);
+  border-color: #e50f2a;
+  box-shadow: 0 10px 22px rgba(229, 15, 42, 0.28);
+}
+.contact-background div { border-color: rgba(229, 15, 42, 0.3); }
+.book-page-caption { background: #8f0718; color: #fff; }
+
+/* Replace leftover navy fills */
+.project-visual, .resume-preview, .gallery-stage, .gallery-stage img, .gallery-thumb { background: #12080a; }
+.project-visual-placeholder, .project-detail-image-placeholder, .gallery-empty {
+  background: linear-gradient(160deg, #000, #2a060c);
+}
+.project-image-shade { background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent 35%, rgba(60,0,8,0.65)); }
+.project-image-top span, .gallery-arrow, .gallery-caption { background: rgba(0, 0, 0, 0.75); }
+
+@media (max-width: 850px) {
+  .nav-links { background: rgba(8, 4, 5, 0.98); }
+  .nav-links a:hover { background: rgba(229, 15, 42, 0.18); }
+}
