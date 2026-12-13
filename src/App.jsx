@@ -232,11 +232,61 @@ function Effects3D() {
   return null;
 }
 
+/* ---------- 3D INTRO (opening animation) ---------- */
+
+function Intro({ onDone }) {
+  const [leaving, setLeaving] = useState(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    const t1 = setTimeout(() => setLeaving(true), 2900);
+    const t2 = setTimeout(() => onDoneRef.current(), 3700);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  return (
+    <div className={`intro ${leaving ? "intro-leave" : ""}`} aria-hidden="true">
+      <div className="intro-scene">
+        <div className="intro-ring ir1" />
+        <div className="intro-ring ir2" />
+        <div className="intro-ring ir3" />
+        <div className="intro-cube">
+          <span className="f front" />
+          <span className="f back" />
+          <span className="f left" />
+          <span className="f right" />
+          <span className="f top" />
+          <span className="f bottom" />
+        </div>
+      </div>
+
+      <div className="intro-text">
+        <h1>
+          RAHUL<span> S.</span>
+        </h1>
+        <p>PYTHON · AI &amp; ML ENGINEER</p>
+        <div className="intro-bar">
+          <i />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- MAIN APP ---------- */
 
 export default function App() {
   const route = useHashRoute();
   const ProjectPage = ROUTES[route];
+
+  // Intro plays only on a clean visit (skipped for direct links like #python)
+  const [showIntro, setShowIntro] = useState(() => !window.location.hash);
 
   if (ProjectPage) {
     return <ProjectPage />;
@@ -244,6 +294,7 @@ export default function App() {
 
   return (
     <div className="portfolio">
+      {showIntro && <Intro onDone={() => setShowIntro(false)} />}
       <Effects3D />
       <Navbar />
       <Hero />
