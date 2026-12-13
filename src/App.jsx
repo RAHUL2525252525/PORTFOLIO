@@ -232,18 +232,65 @@ function Effects3D() {
   return null;
 }
 
+/* ---------- ENTRY EXPERIENCE ---------- */
+
+function IntroLoader() {
+  return (
+    <div className="intro-loader" aria-label="Loading Rahul's portfolio">
+      <div className="intro-loader-grid" />
+      <div className="intro-loader-orbit intro-orbit-one" />
+      <div className="intro-loader-orbit intro-orbit-two" />
+      <div className="intro-loader-core"><span>R</span></div>
+      <p className="intro-loader-label">INITIALIZING PORTFOLIO</p>
+      <div className="intro-loader-track"><span /></div>
+    </div>
+  );
+}
+
+function ScrollProgress() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? (window.scrollY / max) * 100 : 0);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return <div className="scroll-progress" style={{ width: `${progress}%` }} aria-hidden="true" />;
+}
+
 /* ---------- MAIN APP ---------- */
 
 export default function App() {
   const route = useHashRoute();
+  const [showIntro, setShowIntro] = useState(() => !sessionStorage.getItem("rahul-portfolio-intro"));
   const ProjectPage = ROUTES[route];
+
+  useEffect(() => {
+    if (!showIntro) return undefined;
+    const timer = window.setTimeout(() => {
+      setShowIntro(false);
+      sessionStorage.setItem("rahul-portfolio-intro", "seen");
+    }, 1750);
+    return () => window.clearTimeout(timer);
+  }, [showIntro]);
 
   if (ProjectPage) {
     return <ProjectPage />;
   }
 
   return (
-    <div className="portfolio futuristic-portfolio">
+    <div className="portfolio">
+      {showIntro && <IntroLoader />}
+      <ScrollProgress />
       <Effects3D />
       <Navbar />
       <Hero />
@@ -265,9 +312,21 @@ export default function App() {
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeSection, setActiveSection] = useState("about");
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
+    const sections = ["about", "skills", "experience", "projects", "education", "certifications", "resumes", "contact"];
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 30);
+      const marker = window.scrollY + window.innerHeight * 0.34;
+      let current = "about";
+      sections.forEach((id) => {
+        const section = document.getElementById(id);
+        if (section && section.offsetTop <= marker) current = id;
+      });
+      setActiveSection(current);
+    };
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -305,14 +364,14 @@ function Navbar() {
         </a>
 
         <div id="main-navigation" className={`nav-links ${mobileMenu ? "mobile-open" : ""}`}>
-          <a href="#about" onClick={(e) => handleNavClick(e, "about")}>About</a>
-          <a href="#skills" onClick={(e) => handleNavClick(e, "skills")}>Skills</a>
-          <a href="#experience" onClick={(e) => handleNavClick(e, "experience")}>Experience</a>
-          <a href="#projects" onClick={(e) => handleNavClick(e, "projects")}>Projects</a>
-          <a href="#education" onClick={(e) => handleNavClick(e, "education")}>Education</a>
-          <a href="#certifications" onClick={(e) => handleNavClick(e, "certifications")}>Certifications</a>
-          <a href="#resumes" onClick={(e) => handleNavClick(e, "resumes")}>Resumes</a>
-          <a href="#contact" onClick={(e) => handleNavClick(e, "contact")}>Contact</a>
+          <a href="#about" className={activeSection === "about" ? "active" : ""} onClick={(e) => handleNavClick(e, "about")}>About</a>
+          <a href="#skills" className={activeSection === "skills" ? "active" : ""} onClick={(e) => handleNavClick(e, "skills")}>Skills</a>
+          <a href="#experience" className={activeSection === "experience" ? "active" : ""} onClick={(e) => handleNavClick(e, "experience")}>Experience</a>
+          <a href="#projects" className={activeSection === "projects" ? "active" : ""} onClick={(e) => handleNavClick(e, "projects")}>Projects</a>
+          <a href="#education" className={activeSection === "education" ? "active" : ""} onClick={(e) => handleNavClick(e, "education")}>Education</a>
+          <a href="#certifications" className={activeSection === "certifications" ? "active" : ""} onClick={(e) => handleNavClick(e, "certifications")}>Certifications</a>
+          <a href="#resumes" className={activeSection === "resumes" ? "active" : ""} onClick={(e) => handleNavClick(e, "resumes")}>Resumes</a>
+          <a href="#contact" className={activeSection === "contact" ? "active" : ""} onClick={(e) => handleNavClick(e, "contact")}>Contact</a>
         </div>
 
         <a href="#resumes" className="nav-contact" onClick={(e) => handleNavClick(e, "resumes")}>
