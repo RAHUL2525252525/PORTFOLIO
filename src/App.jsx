@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import ShopSphere from "./projects/ShopSphere";
 import BankSphere from "./projects/BankSphere";
@@ -14,6 +14,8 @@ import { sortGlobImages } from "./projects/galleryUtils";
 import "./index.css";
 
 /* ---------- PROJECT PREVIEW IMAGES ---------- */
+/* NOTE: folder names are case-sensitive on Linux hosts (Vercel/Render).
+   Make sure the folder on disk matches exactly (e.g. "ResumeIQ"). */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
 const banksphereRaw = import.meta.glob("./assets/projects/banksphere/*.png", { eager: true, import: "default" });
@@ -45,6 +47,9 @@ const ROUTES = {
   resumeiq: ResumeIQ,
   plantdiseasedetection: PlantDiseaseDetection,
 };
+
+// Safe lookup: avoids matching inherited keys such as "constructor"
+const hasRoute = (route) => Object.prototype.hasOwnProperty.call(ROUTES, route);
 
 /* ---------- ROLE FILTERS ---------- */
 /* Hash links: #python, #ai-ml, #java (and #all) open the Projects
@@ -83,42 +88,41 @@ function scrollToSection(route, smooth = true) {
 }
 
 function useHashRoute() {
-  const [route, setRoute] = useState(getHashRoute());
+  const [route, setRoute] = useState(() => {
+    const initial = getHashRoute();
+    return hasRoute(initial) ? initial : "";
+  });
 
   useEffect(() => {
-    let initialScrollTimeout;
+    let timer;
 
     const handleHashChange = () => {
       const newRoute = getHashRoute();
+      clearTimeout(timer);
 
-      if (ROUTES[newRoute]) {
+      if (hasRoute(newRoute)) {
         setRoute(newRoute);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "auto" });
         return;
       }
 
       setRoute("");
 
-      if (newRoute) {
-        requestAnimationFrame(() => scrollToSection(newRoute, true));
-      } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      // Wait for the portfolio to mount again (e.g. coming back from a
+      // project page) before scrolling to the section.
+      timer = setTimeout(() => scrollToSection(newRoute, true), 60);
     };
 
     window.addEventListener("hashchange", handleHashChange);
 
     const initialRoute = getHashRoute();
-
-    if (ROUTES[initialRoute]) {
-      setRoute(initialRoute);
-    } else if (initialRoute) {
-      initialScrollTimeout = setTimeout(() => scrollToSection(initialRoute, false), 50);
+    if (initialRoute && !hasRoute(initialRoute)) {
+      timer = setTimeout(() => scrollToSection(initialRoute, false), 80);
     }
 
     return () => {
       window.removeEventListener("hashchange", handleHashChange);
-      if (initialScrollTimeout) clearTimeout(initialScrollTimeout);
+      clearTimeout(timer);
     };
   }, []);
 
@@ -134,6 +138,11 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -154,6 +163,66 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
       {children}
     </Tag>
   );
+}
+
+/* ---------- INTRO LOADER + SCROLL PROGRESS ---------- */
+
+function IntroLoader() {
+  const [visible, setVisible] = useState(() => {
+    try {
+      return !window.sessionStorage.getItem("introSeen");
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => {
+      setVisible(false);
+      try {
+        window.sessionStorage.setItem("introSeen", "1");
+      } catch {
+        /* ignore */
+      }
+    }, 1900);
+    return () => clearTimeout(timer);
+  }, [visible]);
+
+  if (!visible) return null;
+
+  return (
+    <div className="intro-loader" aria-hidden="true">
+      <div className="intro-loader-grid" />
+      <div className="intro-loader-orbit intro-orbit-one" />
+      <div className="intro-loader-orbit intro-orbit-two" />
+      <div className="intro-loader-core">R</div>
+      <p className="intro-loader-label">LOADING PORTFOLIO</p>
+      <div className="intro-loader-track">
+        <span />
+      </div>
+    </div>
+  );
+}
+
+function ScrollProgress() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return <div className="scroll-progress" style={{ width: `${progress}%` }} aria-hidden="true" />;
 }
 
 /* ---------- PURE CSS 3D ---------- */
@@ -177,6 +246,8 @@ function Hero3D() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+
     const move = (e) => {
       el.style.setProperty("--mx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
       el.style.setProperty("--my", (e.clientY / window.innerHeight - 0.5).toFixed(3));
@@ -236,7 +307,7 @@ function Effects3D() {
 
 export default function App() {
   const route = useHashRoute();
-  const ProjectPage = ROUTES[route];
+  const ProjectPage = hasRoute(route) ? ROUTES[route] : null;
 
   if (ProjectPage) {
     return <ProjectPage />;
@@ -244,6 +315,8 @@ export default function App() {
 
   return (
     <div className="portfolio futuristic-portfolio">
+      <IntroLoader />
+      <ScrollProgress />
       <Effects3D />
       <Navbar />
       <Hero />
@@ -262,12 +335,36 @@ export default function App() {
 
 /* ---------- NAVBAR ---------- */
 
+const NAV_ITEMS = [
+  ["about", "About"],
+  ["skills", "Skills"],
+  ["experience", "Experience"],
+  ["projects", "Projects"],
+  ["education", "Education"],
+  ["certifications", "Certifications"],
+  ["resumes", "Resumes"],
+  ["contact", "Contact"],
+];
+
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 30);
+
+      // Highlight the section currently under the navbar
+      let current = "";
+      for (const [id] of NAV_ITEMS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 140) current = id;
+      }
+      setActiveSection(current);
+    };
+
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -276,7 +373,7 @@ function Navbar() {
     event.preventDefault();
     setMobileMenu(false);
 
-    const currentHash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+    const currentHash = getHashRoute();
 
     if (currentHash === sectionId) {
       scrollToSection(sectionId, true);
@@ -305,14 +402,17 @@ function Navbar() {
         </a>
 
         <div id="main-navigation" className={`nav-links ${mobileMenu ? "mobile-open" : ""}`}>
-          <a href="#about" onClick={(e) => handleNavClick(e, "about")}>About</a>
-          <a href="#skills" onClick={(e) => handleNavClick(e, "skills")}>Skills</a>
-          <a href="#experience" onClick={(e) => handleNavClick(e, "experience")}>Experience</a>
-          <a href="#projects" onClick={(e) => handleNavClick(e, "projects")}>Projects</a>
-          <a href="#education" onClick={(e) => handleNavClick(e, "education")}>Education</a>
-          <a href="#certifications" onClick={(e) => handleNavClick(e, "certifications")}>Certifications</a>
-          <a href="#resumes" onClick={(e) => handleNavClick(e, "resumes")}>Resumes</a>
-          <a href="#contact" onClick={(e) => handleNavClick(e, "contact")}>Contact</a>
+          {NAV_ITEMS.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className={activeSection === id ? "active" : ""}
+              aria-current={activeSection === id ? "true" : undefined}
+              onClick={(e) => handleNavClick(e, id)}
+            >
+              {label}
+            </a>
+          ))}
         </div>
 
         <a href="#resumes" className="nav-contact" onClick={(e) => handleNavClick(e, "resumes")}>
@@ -512,7 +612,7 @@ function About() {
             </div>
             <div className="stat-card">
               <strong>3</strong>
-              <span>CORE TRACKS: PYTHON, AI/ML</span>
+              <span>TRACKS: PYTHON · AI/ML · JAVA</span>
             </div>
             <div className="stat-card">
               <strong>3</strong>
@@ -649,47 +749,47 @@ function Skills() {
 
 /* ---------- EXPERIENCE ---------- */
 
-function Experience() {
-  const experiences = [
-    {
-      type: "PYTHON, AI & FULL-STACK INTERNSHIP",
-      role: "AI Engineering Intern",
-      company: "MR. TechLab LLP (AppMind AI) · Bengaluru",
-      date: "JAN 2026 — MAY 2026",
-      summary:
-        "Built and deployed three production full-stack web apps and a companion Flutter Android APK using Python, Flask, Firebase and Docker.",
-      points: [
-        "Built and deployed 3 full-stack web apps using Python, Flask, Firebase and Google Authentication; containerised with Docker and hosted on Vercel (frontend) and Render (backend).",
-        "Architected multi-LLM pipelines across the Groq, Gemini and OpenRouter APIs for automated reasoning, study assistance and data analytics.",
-        "Developed AI Exam Companion, Life Decision Assistant and Digital Analytics Dashboard, with GitHub Actions CI/CD to Render and Vercel.",
-      ],
-    },
-    {
-      type: "AI & DATA SCIENCE INTERNSHIP",
-      role: "AI & Data Science Intern — Software Dev Project",
-      company: "Knowx Innovations (P) Ltd · Bengaluru",
-      date: "MAR 2023 — JUN 2023",
-      summary:
-        "Second internship phase: training and a software development project in Python-based Artificial Intelligence, Machine Learning, Deep Learning and Data Science.",
-      points: [
-        "Built, trained and evaluated CNNs and fine-tuned VGG16 image classification models using TensorFlow and Keras.",
-        "Developed computer vision pipelines with OpenCV across applied AI projects.",
-      ],
-    },
-    {
-      type: "AI & DATA SCIENCE INTERNSHIP",
-      role: "AI & Data Science Intern — Training",
-      company: "Knowx Innovations (P) Ltd · Bengaluru",
-      date: "OCT 2022 — JAN 2023",
-      summary:
-        "First internship phase: structured training in Artificial Intelligence, Data Science, Python programming and machine learning.",
-      points: [
-        "Completed training in Python, SQL, machine learning algorithms, cloud computing, OpenCV, Keras and TensorFlow.",
-        "Applied regression, linear algebra and data preprocessing to analyse structured datasets.",
-      ],
-    },
-  ];
+const EXPERIENCES = [
+  {
+    type: "PYTHON, AI & FULL-STACK INTERNSHIP",
+    role: "AI Engineering Intern",
+    company: "MR. TechLab LLP (AppMind AI) · Bengaluru",
+    date: "JAN 2026 — MAY 2026",
+    summary:
+      "Built and deployed three production full-stack web apps and a companion Flutter Android APK using Python, Flask, Firebase and Docker.",
+    points: [
+      "Built and deployed 3 full-stack web apps using Python, Flask, Firebase and Google Authentication; containerised with Docker and hosted on Vercel (frontend) and Render (backend).",
+      "Architected multi-LLM pipelines across the Groq, Gemini and OpenRouter APIs for automated reasoning, study assistance and data analytics.",
+      "Developed AI Exam Companion, Life Decision Assistant and Digital Analytics Dashboard, with GitHub Actions CI/CD to Render and Vercel.",
+    ],
+  },
+  {
+    type: "AI & DATA SCIENCE INTERNSHIP",
+    role: "AI & Data Science Intern — Software Dev Project",
+    company: "Knowx Innovations (P) Ltd · Bengaluru",
+    date: "MAR 2023 — JUN 2023",
+    summary:
+      "Second internship phase: training and a software development project in Python-based Artificial Intelligence, Machine Learning, Deep Learning and Data Science.",
+    points: [
+      "Built, trained and evaluated CNNs and fine-tuned VGG16 image classification models using TensorFlow and Keras.",
+      "Developed computer vision pipelines with OpenCV across applied AI projects.",
+    ],
+  },
+  {
+    type: "AI & DATA SCIENCE INTERNSHIP",
+    role: "AI & Data Science Intern — Training",
+    company: "Knowx Innovations (P) Ltd · Bengaluru",
+    date: "OCT 2022 — JAN 2023",
+    summary:
+      "First internship phase: structured training in Artificial Intelligence, Data Science, Python programming and machine learning.",
+    points: [
+      "Completed training in Python, SQL, machine learning algorithms, cloud computing, OpenCV, Keras and TensorFlow.",
+      "Applied regression, linear algebra and data preprocessing to analyse structured datasets.",
+    ],
+  },
+];
 
+function Experience() {
   return (
     <section id="experience" className="section experience-section">
       <div className="section-container">
@@ -707,7 +807,7 @@ function Experience() {
         </Reveal>
 
         <div className="experience-list">
-          {experiences.map((experience) => (
+          {EXPERIENCES.map((experience) => (
             <Reveal
               key={`${experience.company}-${experience.date}`}
               className="experience-main-card"
@@ -744,7 +844,6 @@ function Experience() {
 /* ---------- PROJECTS ---------- */
 /* `category` is the filter key: "python" | "ai-ml" | "java".
    Projects are listed Python first, then AI/ML, then Java.
-   `label` is the text shown on the card image.
    Numbers (01 / 08) are generated from the filtered list. */
 
 const PROJECTS = [
@@ -923,10 +1022,9 @@ function Projects() {
         </Reveal>
 
         <div
-          className="resume-tabs"
+          className="resume-tabs project-filter-tabs"
           role="tablist"
           aria-label="Filter projects by role"
-          style={{ padding: 0, marginTop: "40px", borderBottom: "none" }}
         >
           {ROLE_TABS.map((tab) => (
             <button
@@ -942,10 +1040,10 @@ function Projects() {
           ))}
         </div>
 
-        <div className="projects-showcase" style={{ marginTop: "40px" }}>
+        <div className="projects-showcase">
           {visibleProjects.map((project, projectIndex) => {
             const number = String(projectIndex + 1).padStart(2, "0");
-            const hasPage = Boolean(ROUTES[project.id]);
+            const hasPage = hasRoute(project.id);
 
             const visualContent = (
               <>
@@ -979,14 +1077,21 @@ function Projects() {
             return (
               <Reveal key={project.id} className="project-showcase-card">
                 {hasPage ? (
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabIndex={0}
                     className="project-visual"
                     onClick={() => openProject(project.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openProject(project.id);
+                      }
+                    }}
                     aria-label={`View ${project.title}`}
                   >
                     {visualContent}
-                  </button>
+                  </div>
                 ) : (
                   <div className="project-visual" style={{ cursor: "default" }}>
                     {visualContent}
@@ -1016,7 +1121,6 @@ function Projects() {
                             href={link.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            onClick={(event) => event.stopPropagation()}
                           >
                             {link.label}
                             <span>↗</span>
@@ -1162,7 +1266,10 @@ function Certifications() {
     INTERNSHIP_CERTIFICATES.forEach((cert) => {
       const probe = new Image();
       probe.onerror = () => {
-        if (!cancelled) setFailed((previous) => [...previous, cert.image]);
+        if (cancelled) return;
+        setFailed((previous) =>
+          previous.includes(cert.image) ? previous : [...previous, cert.image]
+        );
       };
       probe.src = cert.image;
     });
@@ -1171,8 +1278,10 @@ function Certifications() {
     };
   }, []);
 
-  const availableCertificates = INTERNSHIP_CERTIFICATES.filter(
-    (cert) => !failed.includes(cert.image)
+  // Memoised so the book doesn't see a new array on every render
+  const availableCertificates = useMemo(
+    () => INTERNSHIP_CERTIFICATES.filter((cert) => !failed.includes(cert.image)),
+    [failed]
   );
 
   return (
@@ -1230,93 +1339,91 @@ function Certifications() {
 
 /* ---------- CERTIFICATE BOOK ---------- */
 
+const FLIP_DURATION_MS = 620;
+
 function CertificateBook({ certificates }) {
   const [index, setIndex] = useState(0);
-  const [flipDirection, setFlipDirection] = useState(null);
+  // flip = { dir: "next" | "prev", to: targetIndex } while animating
+  const [flip, setFlip] = useState(null);
 
   const flipTimeoutRef = useRef(null);
 
+  // Preload images
   useEffect(() => {
     certificates.forEach((cert) => {
       const preloadImage = new Image();
       preloadImage.src = cert.image;
     });
+  }, [certificates]);
 
+  // Clear any pending flip only when the book unmounts
+  useEffect(() => {
     return () => {
       if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
     };
-  }, [certificates]);
-
-  const FLIP_DURATION_MS = 620;
+  }, []);
 
   // Keep the page index valid if a certificate is removed from the list
   const safeIndex = Math.min(index, certificates.length - 1);
 
-  const goToIndex = (nextIndex, direction) => {
-    if (flipDirection || nextIndex < 0 || nextIndex >= certificates.length) {
+  const goToIndex = (target) => {
+    if (flip || target === safeIndex || target < 0 || target >= certificates.length) {
       return;
     }
 
-    setFlipDirection(direction);
+    setFlip({ dir: target > safeIndex ? "next" : "prev", to: target });
 
     flipTimeoutRef.current = setTimeout(() => {
-      setIndex(nextIndex);
-      setFlipDirection(null);
+      setIndex(target);
+      setFlip(null);
       flipTimeoutRef.current = null;
     }, FLIP_DURATION_MS);
   };
 
-  const handlePrev = () => goToIndex(safeIndex - 1, "prev");
-  const handleNext = () => goToIndex(safeIndex + 1, "next");
-
   const current = certificates[safeIndex];
-
-  const incoming =
-    flipDirection === "next"
-      ? certificates[safeIndex + 1]
-      : flipDirection === "prev"
-      ? certificates[safeIndex - 1]
-      : null;
+  const incoming = flip ? certificates[flip.to] : null;
 
   return (
-    <div className="certificate-book">
-      <button
-        type="button"
-        className="book-arrow book-arrow-left"
-        onClick={handlePrev}
-        disabled={safeIndex === 0 || Boolean(flipDirection)}
-        aria-label="Previous certificate"
-      >
-        ‹
-      </button>
-
-      <div className="book-frame">
-        {incoming && (
-          <div className="book-page book-page-under">
-            <CertificatePage cert={incoming} />
-          </div>
-        )}
-
-        <div
-          className={`book-page book-page-top ${
-            flipDirection === "next" ? "flip-next" : ""
-          } ${flipDirection === "prev" ? "flip-prev" : ""}`}
+    <div className="certificate-book-wrap">
+      <div className="certificate-book">
+        <button
+          type="button"
+          className="book-arrow book-arrow-left"
+          onClick={() => goToIndex(safeIndex - 1)}
+          disabled={safeIndex === 0 || Boolean(flip)}
+          aria-label="Previous certificate"
         >
-          <CertificatePage cert={current} />
+          ‹
+        </button>
+
+        <div className="book-frame">
+          {incoming && (
+            <div className="book-page book-page-under">
+              <CertificatePage cert={incoming} />
+            </div>
+          )}
+
+          <div
+            className={`book-page book-page-top ${
+              flip?.dir === "next" ? "flip-next" : ""
+            } ${flip?.dir === "prev" ? "flip-prev" : ""}`}
+          >
+            <CertificatePage cert={current} />
+          </div>
+
+          <div className="book-spine" />
         </div>
 
-        <div className="book-spine" />
+        <button
+          type="button"
+          className="book-arrow book-arrow-right"
+          onClick={() => goToIndex(safeIndex + 1)}
+          disabled={safeIndex === certificates.length - 1 || Boolean(flip)}
+          aria-label="Next certificate"
+        >
+          ›
+        </button>
       </div>
-
-      <button
-        type="button"
-        className="book-arrow book-arrow-right"
-        onClick={handleNext}
-        disabled={safeIndex === certificates.length - 1 || Boolean(flipDirection)}
-        aria-label="Next certificate"
-      >
-        ›
-      </button>
 
       <div className="book-footer">
         <div className="book-dots" role="tablist" aria-label="Certificate pages">
@@ -1325,10 +1432,7 @@ function CertificateBook({ certificates }) {
               key={cert.title}
               type="button"
               className={dotIndex === safeIndex ? "active" : ""}
-              onClick={() => {
-                if (flipDirection || dotIndex === safeIndex) return;
-                goToIndex(dotIndex, dotIndex > safeIndex ? "next" : "prev");
-              }}
+              onClick={() => goToIndex(dotIndex)}
               aria-label={`Go to certificate ${dotIndex + 1}`}
               aria-selected={dotIndex === safeIndex}
               role="tab"
@@ -1477,11 +1581,7 @@ function Resumes() {
               </div>
 
               <div className="resume-actions">
-                <a
-                  href={active.file}
-                  download
-                  className="resume-download"
-                >
+                <a href={active.file} download className="resume-download">
                   Download PDF
                   <span>↓</span>
                 </a>
@@ -1601,16 +1701,3 @@ function Footer() {
     </footer>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
