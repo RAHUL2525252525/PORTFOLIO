@@ -12,7 +12,7 @@ import PlantDiseaseDetection from "./projects/PlantDiseaseDetection";
 import { sortGlobImages } from "./projects/galleryUtils";
 
 import "./index.css";
-
+import "./theme.css";
 /* ---------- PROJECT PREVIEW IMAGES ---------- */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
