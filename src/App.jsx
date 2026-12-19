@@ -273,12 +273,12 @@ function Dock() {
 /* ---------- HERO ---------- */
 
 const STACK = [
-  ["FastAPI", "#0f9d7e"],
-  ["Django", "#5b4bff"],
-  ["Flask", "#1b1740"],
-  ["React", "#3aa0ff"],
+  ["FastAPI", "#14b894"],
+  ["Django", "#6c5cff"],
+  ["Flask", "#a06bff"],
+  ["React", "#29a9e8"],
   ["Docker", "#ff6b8b"],
-  ["Postgres", "#e8821c"],
+  ["Postgres", "#f0902c"],
 ];
 
 const CODE = [
@@ -399,8 +399,35 @@ function Scene() {
 }
 
 function Hero() {
+  const [videoOn, setVideoOn] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
+  }, [videoOn]);
+
   return (
     <section id="home" className="hero">
+      <div className="hero-bg" aria-hidden="true">
+        <i className="aur aur-a" />
+        <i className="aur aur-b" />
+        <i className="aur aur-c" />
+        <video
+          ref={videoRef}
+          className={`hero-video ${videoOn ? "on" : ""}`}
+          src="/videos/hero-bg.mp4"
+          poster="/videos/hero-poster.jpg"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          onCanPlay={() => setVideoOn(true)}
+        />
+        <div className="hero-veil" />
+      </div>
+
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <p className="hello">
