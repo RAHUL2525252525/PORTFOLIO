@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import ShopSphere from "./projects/ShopSphere";
 import BankSphere from "./projects/BankSphere";
@@ -14,7 +14,8 @@ import { sortGlobImages } from "./projects/galleryUtils";
 import "./index.css";
 
 /* ---------- PROJECT PREVIEW IMAGES ---------- */
-/* NOTE: folder names are case-sensitive on Linux hosts (Vercel/Render). */
+/* NOTE: folder names are case-sensitive on Linux hosts (Vercel/Render).
+   Make sure the folder on disk matches exactly (e.g. "ResumeIQ"). */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
 const banksphereRaw = import.meta.glob("./assets/projects/banksphere/*.png", { eager: true, import: "default" });
@@ -47,7 +48,21 @@ const ROUTES = {
   plantdiseasedetection: PlantDiseaseDetection,
 };
 
+// Safe lookup: avoids matching inherited keys such as "constructor"
 const hasRoute = (route) => Object.prototype.hasOwnProperty.call(ROUTES, route);
+
+/* ---------- ROLE FILTERS ---------- */
+/* The Python portfolio tab opens the featured Python projects. */
+
+const ROLE_TABS = [
+  { id: "python", label: "Python Full Stack" },
+];
+
+const ROLE_IDS = ROLE_TABS.map((tab) => tab.id);
+
+function isRoleHash(route) {
+  return ROLE_IDS.includes(route);
+}
 
 /* ---------- HASH ROUTING ---------- */
 
@@ -60,8 +75,12 @@ function scrollToSection(route, smooth = true) {
     window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
     return;
   }
-  const section = document.getElementById(route);
-  if (section) section.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  // Role hashes (#python, #java, #ai-ml, #all) land on the Projects section
+  const targetId = isRoleHash(route) ? "projects" : route;
+  const section = document.getElementById(targetId);
+  if (section) {
+    section.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }
 }
 
 function useHashRoute() {
@@ -84,6 +103,9 @@ function useHashRoute() {
       }
 
       setRoute("");
+
+      // Wait for the portfolio to mount again (e.g. coming back from a
+      // project page) before scrolling to the section.
       timer = setTimeout(() => scrollToSection(newRoute, true), 60);
     };
 
@@ -259,7 +281,7 @@ function Effects3D() {
     };
 
     const move = (e) => {
-      const el = e.target.closest?.(".stat-card");
+      const el = e.target.closest?.(".project-showcase-card, .stat-card");
       if (last && last !== el) reset(last);
       last = el;
       if (!el) return;
@@ -283,7 +305,9 @@ export default function App() {
   const route = useHashRoute();
   const ProjectPage = hasRoute(route) ? ROUTES[route] : null;
 
-  if (ProjectPage) return <ProjectPage />;
+  if (ProjectPage) {
+    return <ProjectPage />;
+  }
 
   return (
     <div className="portfolio futuristic-portfolio">
@@ -298,7 +322,7 @@ export default function App() {
       <Projects />
       <Education />
       <Certifications />
-      <Resume />
+      <Resumes />
       <Contact />
       <Footer />
     </div>
@@ -314,7 +338,7 @@ const NAV_ITEMS = [
   ["projects", "Projects"],
   ["education", "Education"],
   ["certifications", "Certifications"],
-  ["resume", "Resume"],
+  ["resumes", "Resumes"],
   ["contact", "Contact"],
 ];
 
@@ -326,6 +350,8 @@ function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
+
+      // Highlight the section currently under the navbar
       let current = "";
       for (const [id] of NAV_ITEMS) {
         const el = document.getElementById(id);
@@ -343,7 +369,9 @@ function Navbar() {
     event.preventDefault();
     setMobileMenu(false);
 
-    if (getHashRoute() === sectionId) {
+    const currentHash = getHashRoute();
+
+    if (currentHash === sectionId) {
       scrollToSection(sectionId, true);
       return;
     }
@@ -354,8 +382,11 @@ function Navbar() {
     event.preventDefault();
     setMobileMenu(false);
 
-    if (window.location.hash) window.location.hash = "";
-    else window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.location.hash) {
+      window.location.hash = "";
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -380,7 +411,7 @@ function Navbar() {
           ))}
         </div>
 
-        <a href="#resume" className="nav-contact" onClick={(e) => handleNavClick(e, "resume")}>
+        <a href="#resumes" className="nav-contact" onClick={(e) => handleNavClick(e, "resumes")}>
           Get Resume
           <span>↗</span>
         </a>
@@ -419,12 +450,12 @@ function Hero() {
       <div className="hero-content">
         <Reveal className="hero-topline">
           <span className="hero-line" />
-          <span>PYTHON FULL STACK DEVELOPER</span>
+          <span>PYTHON FULL-STACK DEVELOPER</span>
         </Reveal>
 
         <div className="hero-main">
           <Reveal className="hero-copy">
-            <p className="hero-eyebrow">FASTAPI · DJANGO · FLASK · REACT.JS · POSTGRESQL</p>
+            <p className="hero-eyebrow">PYTHON · FASTAPI · DJANGO REST · FLASK · REACT.JS</p>
 
             <h1>
               Rahul
@@ -432,16 +463,18 @@ function Hero() {
               <span>S.</span>
             </h1>
 
-            <p className="hero-title">Python Full Stack Developer | FastAPI, Django &amp; React.js</p>
+            <p className="hero-title">
+              Python Full Stack Developer | Backend APIs &amp; Web Applications
+            </p>
 
             <p className="hero-description">
-              I build and ship complete web products — from relational database
-              design to live deployment — with
-              <strong>{" "}FastAPI, Django REST Framework and Flask</strong>{" "}
-              on the backend and
-              <strong>{" "}React.js</strong>{" "}
-              on the front. Every project goes live with JWT authentication,
-              Docker and GitHub Actions CI/CD.
+              I build full-stack web applications with
+              <strong>{" "}Python, FastAPI, Django REST Framework and Flask</strong>{" "}
+              on the backend, paired with
+              <strong>{" "}React.js and modern JavaScript</strong>{" "}
+              on the frontend. I work with PostgreSQL, MySQL, authentication,
+              Docker and GitHub Actions CI/CD to build, test and deploy
+              practical applications.
             </p>
 
             <div className="hero-actions">
@@ -450,7 +483,7 @@ function Hero() {
                 <span>↗</span>
               </a>
 
-              <a href="#resume" className="hero-secondary-button" onClick={goTo("#resume")}>
+              <a href="#resumes" className="hero-secondary-button" onClick={goTo("#resumes")}>
                 Download Resume
               </a>
             </div>
@@ -460,7 +493,7 @@ function Hero() {
                 <i />
                 Bengaluru, India
               </span>
-              <span>Open to Python Full Stack roles</span>
+              <span>Open to Python Full Stack &amp; Backend roles</span>
             </div>
           </Reveal>
 
@@ -472,7 +505,7 @@ function Hero() {
               PYTHON BACKENDS
             </div>
             <div className="hero-tech-float hero-tech-float-two">
-              FASTAPI <span>✦</span> REACT
+              DJANGO <span>✦</span> FLASK
             </div>
 
             <div className="profile-orbit orbit-one" />
@@ -525,36 +558,47 @@ function About() {
         <div className="about-layout">
           <Reveal className="about-main">
             <p className="about-lead">
-              I'm a Python full stack developer who ships complete products —
-              from database design to live deployment.
+              I'm a Python Full Stack Developer focused on building
+              practical web applications — from backend API design and
+              database integration to responsive interfaces and deployment.
             </p>
 
             <p>
-              My core work is REST APIs with FastAPI, Flask and Django REST
-              Framework, React.js frontends, PostgreSQL and MySQL databases,
-              JWT authentication and Docker. I automate deployments with
-              GitHub Actions CI/CD and host apps on Render and Vercel.
+              My core stack includes Python, FastAPI, Django REST Framework,
+              Flask, React.js, PostgreSQL and MySQL. I have worked with
+              REST APIs, JWT authentication, Docker, Pytest, Postman and
+              GitHub Actions CI/CD, and deployed applications using
+              Render and Vercel. I focus on clean backend logic,
+              reliable integrations and complete end-to-end delivery.
             </p>
 
             <p>
-              During my internship at MR. TechLab LLP (AppMind AI) in Bengaluru
-              I built and deployed full-stack web apps using Python, Flask,
-              Django REST Framework, Firebase and Google Authentication,
-              containerised with Docker and shipped through automated pipelines.
+              During my internship at MR. TechLab LLP (AppMind AI),
+              I worked on Python-based full-stack applications including
+              ResumeIQ and the Digital Marketing Analytics Dashboard.
+              My work involved backend development, frontend integration,
+              database and authentication workflows, API integrations,
+              and deployment. I also completed two training and project
+              phases at Knowx Innovations, gaining additional exposure
+              to Python, SQL and applied data science tools.
             </p>
 
             <p>
-              I graduated with a B.E. in Computer Science &amp; Engineering
-              (2026, 8.00 CGPA) after a Diploma in Computer Science, and I keep
-              building independent projects like GymSync to sharpen my
-              backend and testing skills.
+              My Plant Disease Detection project is an additional Python
+              application built with Streamlit and TensorFlow/Keras.
+              It uses a crop-leaf image dataset for disease prediction
+              and provides a simple interface with downloadable PDF reports.
             </p>
           </Reveal>
 
           <Reveal className="about-stats">
             <div className="stat-card">
-              <strong>8</strong>
-              <span>LIVE DEPLOYED APPLICATIONS</span>
+              <strong>4</strong>
+              <span>FEATURED PYTHON PROJECTS</span>
+            </div>
+            <div className="stat-card">
+              <strong>90%</strong>
+              <span>CNN VALIDATION ACCURACY</span>
             </div>
             <div className="stat-card">
               <strong>3</strong>
@@ -563,10 +607,6 @@ function About() {
             <div className="stat-card">
               <strong>3</strong>
               <span>INTERNSHIP EXPERIENCES</span>
-            </div>
-            <div className="stat-card">
-              <strong>8.0</strong>
-              <span>B.E. CGPA OUT OF 10</span>
             </div>
           </Reveal>
         </div>
@@ -580,27 +620,27 @@ function About() {
 const SKILL_GROUPS = [
   {
     number: "01",
-    title: "PYTHON BACKEND",
-    description: "Async and relational Python backends with secure API design.",
-    items: ["Python", "FastAPI", "Django REST Framework", "Flask", "REST APIs", "JWT Authentication", "Async Programming", "Celery", "Pytest", "Pandas", "Streamlit"],
+    title: "PYTHON BACKEND & API DEVELOPMENT",
+    description: "Build backend services, REST APIs and secure application workflows.",
+    items: ["Python", "FastAPI", "Django", "Django REST Framework", "Flask", "REST APIs", "JWT Authentication", "Pytest", "Postman"],
   },
   {
     number: "02",
-    title: "FRONTEND",
-    description: "Responsive interfaces that talk to the APIs I build.",
-    items: ["React.js", "JavaScript (ES6+)", "TypeScript", "Tailwind CSS", "HTML5", "CSS3", "Node.js", "Responsive Web Design"],
+    title: "FRONTEND DEVELOPMENT",
+    description: "Create responsive interfaces and connect them to backend services.",
+    items: ["React.js", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3", "Responsive Web Design", "Vite"],
   },
   {
     number: "03",
-    title: "DATABASES & AUTH",
-    description: "Normalised schemas, fast queries, caching and secure sign-in.",
-    items: ["PostgreSQL", "MySQL", "Redis", "Firebase (Firestore & Auth)", "Relational Schema Design", "Deep SQL Querying", "Google OAuth"],
+    title: "DATABASES, AUTH & DEPLOYMENT",
+    description: "Work with relational data, authentication and application delivery.",
+    items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "SQL", "Database Design", "Google OAuth", "Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel"],
   },
   {
     number: "04",
-    title: "DEVOPS & TOOLS",
-    description: "Containerised builds and automated deployments.",
-    items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel", "Postman"],
+    title: "PYTHON INTEGRATIONS & DATA",
+    description: "Connect applications to external services and process application data.",
+    items: ["Gemini API", "Groq API", "Pandas", "NumPy", "CSV Processing", "Data Cleaning", "TensorFlow", "Keras", "Streamlit"],
   },
 ];
 
@@ -648,39 +688,39 @@ function Skills() {
 
 const EXPERIENCES = [
   {
-    type: "PYTHON FULL-STACK INTERNSHIP",
+    type: "PYTHON FULL-STACK DEVELOPMENT INTERNSHIP",
     role: "Python Full-Stack Developer Intern",
     company: "MR. TechLab LLP (AppMind AI) · Bengaluru",
     date: "JAN 2026 — MAY 2026",
     summary:
-      "Built and deployed production full-stack web apps using Python, Flask, Django REST Framework, React.js, Firebase and Docker.",
+      "Contributed to Python full-stack applications, including ResumeIQ and the Digital Marketing Analytics Dashboard, using Python backend technologies and modern web tools.",
     points: [
-      "Developed and deployed full-stack web apps using Python (Flask, Django REST Framework), React.js, Firebase, MySQL and Google Authentication.",
-      "Containerised every build with Docker and hosted on Vercel (frontend) and Render (backend).",
-      "Configured GitHub Actions CI/CD pipelines for automated deployments to Render and Vercel, and secured API endpoints with JWT authentication.",
+      "Worked on backend and full-stack application features using Python, Flask and related web technologies.",
+      "Integrated frontend workflows, authentication and external API services into web applications.",
+      "Worked with deployment and development tools including Docker, Git and CI/CD workflows.",
     ],
   },
   {
-    type: "PYTHON & DATA INTERNSHIP",
-    role: "Python & Data Science Intern — Software Dev Project",
+    type: "AI & DATA SCIENCE INTERNSHIP",
+    role: "AI & Data Science Intern — Software Dev Project",
     company: "Knowx Innovations (P) Ltd · Bengaluru",
     date: "MAR 2023 — JUN 2023",
     summary:
-      "Second internship phase: a Python-based software development project with hands-on practical training.",
+      "Second internship phase: training and a software development project in Python-based Artificial Intelligence, Machine Learning, Deep Learning and Data Science.",
     points: [
-      "Built, trained and evaluated Python projects end to end using the Python data and scientific stack.",
-      "Practised end-to-end project workflows, from data preparation to final delivery.",
+      "Built, trained and evaluated CNNs and fine-tuned VGG16 image classification models using TensorFlow and Keras.",
+      "Developed computer vision pipelines with OpenCV across applied AI projects.",
     ],
   },
   {
-    type: "PYTHON & DATA INTERNSHIP",
-    role: "Python & Data Science Intern — Training",
+    type: "AI & DATA SCIENCE INTERNSHIP",
+    role: "AI & Data Science Intern — Training",
     company: "Knowx Innovations (P) Ltd · Bengaluru",
     date: "OCT 2022 — JAN 2023",
     summary:
-      "First internship phase: structured training in Python programming, SQL and data visualization.",
+      "First internship phase: structured training in Artificial Intelligence, Data Science, Python programming and machine learning.",
     points: [
-      "Completed training in Python, SQL databases, cloud computing and data visualization.",
+      "Completed training in Python, SQL, machine learning algorithms, cloud computing, OpenCV, Keras and TensorFlow.",
       "Applied regression, linear algebra and data preprocessing to analyse structured datasets.",
     ],
   },
@@ -705,7 +745,10 @@ function Experience() {
 
         <div className="experience-list">
           {EXPERIENCES.map((experience) => (
-            <Reveal key={`${experience.company}-${experience.date}`} className="experience-main-card">
+            <Reveal
+              key={`${experience.company}-${experience.date}`}
+              className="experience-main-card"
+            >
               <div className="experience-top">
                 <div>
                   <span className="experience-type">{experience.type}</span>
@@ -735,12 +778,15 @@ function Experience() {
   );
 }
 
-/* ---------- PROJECTS (3D CAROUSEL) ---------- */
-/* Project data is unchanged. */
+/* ---------- PROJECTS ---------- */
+/* `category` is the filter key: "python" | "ai-ml" | "java".
+   Projects are listed Python first, then AI/ML, then Java.
+   Numbers (01 / 08) are generated from the filtered list. */
 
 const PROJECTS = [
   {
     id: "gymsync",
+    category: "python",
     label: "PYTHON FULL-STACK APPLICATION",
     title: "GymSync",
     image: GYMSYNC_IMAGE,
@@ -751,6 +797,7 @@ const PROJECTS = [
   },
   {
     id: "resumeiq",
+    category: "python",
     label: "PYTHON FULL-STACK APPLICATION",
     title: "ResumeIQ",
     image: RESUMEIQ_IMAGE,
@@ -761,6 +808,7 @@ const PROJECTS = [
   },
   {
     id: "digitalanalyticsdashboard",
+    category: "python",
     label: "PYTHON FULL-STACK APPLICATION",
     title: "Digital Analytics Dashboard",
     image: DIGITALANALYTICS_IMAGE,
@@ -771,6 +819,7 @@ const PROJECTS = [
   },
   {
     id: "aiexamcompanion",
+    category: "ai-ml",
     label: "AI / ML APPLICATION",
     title: "AI Exam Companion",
     image: AIEXAM_IMAGE,
@@ -781,6 +830,7 @@ const PROJECTS = [
   },
   {
     id: "lifedecisionassistant",
+    category: "ai-ml",
     label: "AI / ML APPLICATION",
     title: "Life Decision Assistant",
     image: LIFEDECISION_IMAGE,
@@ -791,7 +841,8 @@ const PROJECTS = [
   },
   {
     id: "plantdiseasedetection",
-    label: "AI / ML APPLICATION",
+    category: "python",
+    label: "PYTHON APPLICATION",
     title: "Plant Disease Detection",
     image: PLANTDISEASE_IMAGE,
     tech: ["Python", "TensorFlow", "Keras", "CNN", "Streamlit", "Machine Learning", "Kaggle Dataset"],
@@ -806,6 +857,7 @@ const PROJECTS = [
   },
   {
     id: "banksphere",
+    category: "java",
     label: "JAVA FULL-STACK APPLICATION",
     title: "BankSphere",
     image: BANKSPHERE_IMAGE,
@@ -816,6 +868,7 @@ const PROJECTS = [
   },
   {
     id: "shopsphere",
+    category: "java",
     label: "JAVA FULL-STACK APPLICATION",
     title: "ShopSphere",
     image: SHOPSPHERE_IMAGE,
@@ -826,79 +879,71 @@ const PROJECTS = [
   },
 ];
 
+const FEATURED_PYTHON_PROJECTS = new Set([
+  "gymsync",
+  "resumeiq",
+  "digitalanalyticsdashboard",
+  "plantdiseasedetection",
+]);
+
+function filterProjects(projects) {
+  return projects.filter(
+    (project) => project.category === "python" && FEATURED_PYTHON_PROJECTS.has(project.id)
+  );
+}
+
 function openProject(projectId) {
   window.location.hash = `#${projectId}`;
 }
 
+function getInitialRole() {
+  const fromHash = getHashRoute();
+  if (isRoleHash(fromHash)) return fromHash;
+
+  try {
+    const stored = window.sessionStorage.getItem("activeRole");
+    if (stored && isRoleHash(stored)) return stored;
+  } catch {
+    /* sessionStorage unavailable */
+  }
+  return "python";
+}
+
 function Projects() {
-  const count = PROJECTS.length;
-  const step = 360 / count;
+  const [activeRole, setActiveRole] = useState(getInitialRole);
 
-  // `turn` is an unbounded counter so the ring always spins the short way round
-  const [turn, setTurn] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const dragRef = useRef(null);
-  const sceneRef = useRef(null);
-
-  const active = ((turn % count) + count) % count;
-  const project = PROJECTS[active];
-
-  const goBy = useCallback((delta) => setTurn((t) => t + delta), []);
-
-  const goTo = (index) => {
-    let delta = index - active;
-    if (delta > count / 2) delta -= count;
-    if (delta < -count / 2) delta += count;
-    if (delta) goBy(delta);
-  };
-
-  // Gentle auto-rotation until the visitor interacts
+  // Keep the selected tab in sync with the URL hash (#python, #ai-ml, #java, #all)
   useEffect(() => {
-    if (paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => goBy(1), 5200);
-    return () => clearInterval(id);
-  }, [paused, goBy]);
+    const syncFromHash = () => {
+      const route = getHashRoute();
+      if (isRoleHash(route)) setActiveRole(route);
+    };
 
-  const onPointerDown = (e) => {
-    dragRef.current = { x: e.clientX, moved: false };
-    setPaused(true);
-  };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
 
-  const onPointerUp = (e) => {
-    const d = dragRef.current;
-    dragRef.current = null;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 45) goBy(dx < 0 ? 1 : -1);
-  };
+  const selectRole = (roleId) => {
+    setActiveRole(roleId);
 
-  const onMouseMove = (e) => {
-    const el = sceneRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setTilt({
-      x: -((e.clientY - r.top) / r.height - 0.5) * 8,
-      y: ((e.clientX - r.left) / r.width - 0.5) * 10,
-    });
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === "ArrowRight") {
-      setPaused(true);
-      goBy(1);
+    try {
+      window.sessionStorage.setItem("activeRole", roleId);
+    } catch {
+      /* ignore */
     }
-    if (e.key === "ArrowLeft") {
-      setPaused(true);
-      goBy(-1);
-    }
+
+    // Update the URL so the filtered view can be shared, without
+    // triggering a hashchange scroll jump.
+    const nextHash = roleId === "all" ? "#projects" : `#${roleId}`;
+    window.history.replaceState(null, "", nextHash);
   };
+
+  const visibleProjects = filterProjects(PROJECTS);
+  const countLabel = String(visibleProjects.length).padStart(2, "0");
 
   return (
-    <section id="projects" className="section projects-section p3d-section">
-      <div className="p3d-floor" aria-hidden="true" />
-
+    <section id="projects" className="section projects-section">
       <div className="section-container">
         <Reveal>
           <div className="section-kicker">
@@ -913,129 +958,144 @@ function Projects() {
           </h2>
 
           <p className="projects-intro">
-            Eight deployed applications — Python full-stack builds, AI/ML
-            projects and Java/Spring Boot systems — covering REST APIs,
-            relational databases, authentication and Dockerized deployments,
-            end to end. Drag, swipe or use the arrows to spin the gallery.
+            A focused selection of Python applications showcasing backend
+            development with FastAPI, Django REST Framework and Flask,
+            React.js interfaces, relational databases, authentication,
+            testing and deployment workflows.
           </p>
         </Reveal>
 
         <div
-          className="p3d-scene"
-          ref={sceneRef}
-          tabIndex={0}
-          role="group"
-          aria-roledescription="carousel"
-          aria-label="Project gallery"
-          onKeyDown={onKeyDown}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerLeave={() => {
-            dragRef.current = null;
-            setTilt({ x: 0, y: 0 });
-          }}
-          onMouseMove={onMouseMove}
-          onMouseEnter={() => setPaused(true)}
-          style={{ "--n": count, "--tilt-x": `${tilt.x}deg`, "--tilt-y": `${tilt.y}deg` }}
+          className="resume-tabs project-filter-tabs"
+          role="tablist"
+          aria-label="Filter projects by role"
         >
-          <div className="p3d-tilt">
-            <div className="p3d-ring" style={{ "--turn": `${-turn * step}deg` }}>
-              {PROJECTS.map((p, i) => {
-                const offset = Math.abs(((i - active + count + count / 2) % count) - count / 2);
-                return (
-                  <button
-                    type="button"
-                    key={p.id}
-                    className={`p3d-card ${i === active ? "is-active" : ""} ${offset === 1 ? "is-near" : ""}`}
-                    style={{ "--a": `${i * step}deg` }}
-                    onClick={() => (i === active ? openProject(p.id) : (setPaused(true), goTo(i)))}
-                    aria-label={i === active ? `Open ${p.title}` : `Show ${p.title}`}
-                    aria-current={i === active ? "true" : undefined}
-                  >
-                    {p.image ? (
-                      <img src={p.image} alt="" draggable="false" />
-                    ) : (
-                      <span className="p3d-card-empty">{p.title}</span>
-                    )}
-                    <span className="p3d-card-shade" />
-                    <span className="p3d-card-meta">
-                      <small>{p.label}</small>
-                      <strong>{p.title}</strong>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="p3d-reflection" aria-hidden="true" />
-        </div>
-
-        <div className="p3d-controls">
-          <button
-            type="button"
-            className="p3d-arrow"
-            onClick={() => (setPaused(true), goBy(-1))}
-            aria-label="Previous project"
-          >
-            ‹
-          </button>
-
-          <div className="p3d-dots" role="tablist" aria-label="Choose a project">
-            {PROJECTS.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={i === active}
-                aria-label={p.title}
-                className={i === active ? "active" : ""}
-                onClick={() => (setPaused(true), goTo(i))}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className="p3d-arrow"
-            onClick={() => (setPaused(true), goBy(1))}
-            aria-label="Next project"
-          >
-            ›
-          </button>
-        </div>
-
-        <article className="p3d-detail" key={project.id} aria-live="polite">
-          <div className="p3d-detail-head">
-            <span className="p3d-detail-label">{project.label}</span>
-            <span className="p3d-detail-count">
-              {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          </div>
-
-          <h3>{project.title}</h3>
-          <p className="p3d-detail-note">{project.backendNote}</p>
-
-          <div className="p3d-detail-tech">
-            {project.tech.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
-
-          <div className="p3d-detail-actions">
-            <button type="button" className="project-open-button" onClick={() => openProject(project.id)}>
-              Open Project
-              <span>↗</span>
+          {ROLE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === activeRole}
+              className={`resume-tab ${tab.id === activeRole ? "active" : ""}`}
+              onClick={() => selectRole(tab.id)}
+            >
+              {tab.label}
             </button>
+          ))}
+        </div>
 
-            {project.liveLinks.map((link) => (
-              <a key={link.label} className="p3d-live" href={link.url} target="_blank" rel="noopener noreferrer">
-                {link.label}
-                <span>↗</span>
-              </a>
-            ))}
-          </div>
-        </article>
+        <div className="projects-showcase">
+          {visibleProjects.map((project, projectIndex) => {
+            const number = String(projectIndex + 1).padStart(2, "0");
+            const hasPage = hasRoute(project.id);
+
+            const visualContent = (
+              <>
+                {project.image ? (
+                  <img src={project.image} alt={project.title} />
+                ) : (
+                  <div className="project-visual-placeholder">
+                    <span>{project.title}</span>
+                    <p>Live demo available</p>
+                  </div>
+                )}
+
+                <div className="project-image-shade" />
+
+                <div className="project-image-top">
+                  <span>{project.label}</span>
+                  <span>
+                    {number} / {countLabel}
+                  </span>
+                </div>
+
+                {hasPage && (
+                  <div className="project-view">
+                    <strong>↗</strong>
+                    View Project
+                  </div>
+                )}
+              </>
+            );
+
+            return (
+              <Reveal key={project.id} className="project-showcase-card">
+                {hasPage ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="project-visual"
+                    onClick={() => openProject(project.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openProject(project.id);
+                      }
+                    }}
+                    aria-label={`View ${project.title}`}
+                  >
+                    {visualContent}
+                  </div>
+                ) : (
+                  <div className="project-visual" style={{ cursor: "default" }}>
+                    {visualContent}
+                  </div>
+                )}
+
+                <div className="project-information">
+                  <div className="project-title-line">
+                    <h3>{project.title}</h3>
+                    <span>{number}</span>
+                  </div>
+
+                  <div className="project-tech-list">
+                    {project.tech.map((tech) => (
+                      <span key={tech}>{tech}</span>
+                    ))}
+                  </div>
+
+                  {project.liveLinks && project.liveLinks.length > 0 && (
+                    <div className="project-live-links">
+                      <span className="live-label">LIVE</span>
+
+                      <div className="live-link-list">
+                        {project.liveLinks.map((link) => (
+                          <a
+                            key={link.label}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {link.label}
+                            <span>↗</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {project.backendNote && (
+                    <div className="backend-note">
+                      <span aria-hidden="true">i</span>
+                      <p>{project.backendNote}</p>
+                    </div>
+                  )}
+
+                  {hasPage && (
+                    <button
+                      type="button"
+                      className="project-open-button"
+                      onClick={() => openProject(project.id)}
+                    >
+                      Open Project
+                      <span>↗</span>
+                    </button>
+                  )}
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
@@ -1088,7 +1148,7 @@ function Education() {
   );
 }
 
-/* ---------- CERTIFICATIONS (unchanged) ---------- */
+/* ---------- CERTIFICATIONS ---------- */
 
 const CERTIFICATIONS = [
   {
@@ -1141,6 +1201,8 @@ const INTERNSHIP_CERTIFICATES = [
 ];
 
 function Certifications() {
+  // Certificates whose image file is missing are skipped, so visitors
+  // never see an empty "image not added" page.
   const [failed, setFailed] = useState([]);
 
   useEffect(() => {
@@ -1160,6 +1222,7 @@ function Certifications() {
     };
   }, []);
 
+  // Memoised so the book doesn't see a new array on every render
   const availableCertificates = useMemo(
     () => INTERNSHIP_CERTIFICATES.filter((cert) => !failed.includes(cert.image)),
     [failed]
@@ -1218,15 +1281,18 @@ function Certifications() {
   );
 }
 
-/* ---------- CERTIFICATE BOOK (unchanged) ---------- */
+/* ---------- CERTIFICATE BOOK ---------- */
 
 const FLIP_DURATION_MS = 620;
 
 function CertificateBook({ certificates }) {
   const [index, setIndex] = useState(0);
+  // flip = { dir: "next" | "prev", to: targetIndex } while animating
   const [flip, setFlip] = useState(null);
+
   const flipTimeoutRef = useRef(null);
 
+  // Preload images
   useEffect(() => {
     certificates.forEach((cert) => {
       const preloadImage = new Image();
@@ -1234,16 +1300,20 @@ function CertificateBook({ certificates }) {
     });
   }, [certificates]);
 
+  // Clear any pending flip only when the book unmounts
   useEffect(() => {
     return () => {
       if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
     };
   }, []);
 
+  // Keep the page index valid if a certificate is removed from the list
   const safeIndex = Math.min(index, certificates.length - 1);
 
   const goToIndex = (target) => {
-    if (flip || target === safeIndex || target < 0 || target >= certificates.length) return;
+    if (flip || target === safeIndex || target < 0 || target >= certificates.length) {
+      return;
+    }
 
     setFlip({ dir: target > safeIndex ? "next" : "prev", to: target });
 
@@ -1278,9 +1348,9 @@ function CertificateBook({ certificates }) {
           )}
 
           <div
-            className={`book-page book-page-top ${flip?.dir === "next" ? "flip-next" : ""} ${
-              flip?.dir === "prev" ? "flip-prev" : ""
-            }`}
+            className={`book-page book-page-top ${
+              flip?.dir === "next" ? "flip-next" : ""
+            } ${flip?.dir === "prev" ? "flip-prev" : ""}`}
           >
             <CertificatePage cert={current} />
           </div>
@@ -1337,52 +1407,79 @@ function CertificatePage({ cert }) {
   );
 }
 
-/* ---------- RESUME (single Python resume) ---------- */
-/* Put the PDF in  public/resumes/Rahul_S_Resume.pdf  */
+/* ---------- RESUMES ---------- */
+/* Put the PDFs in  public/resumes/  with exactly these file names. */
 
-const RESUME = {
-  role: "Python Full Stack Developer",
-  headline: "FastAPI, Django REST, Flask and React.js",
-  file: "/resumes/Rahul_S_Resume.pdf",
-  summary:
-    "End-to-end web applications from relational database design to cloud deployment, with JWT authentication, Docker and GitHub Actions CI/CD.",
-  focus: ["FastAPI", "Django REST Framework", "Flask", "React.js", "PostgreSQL", "MySQL", "Redis", "Docker", "CI/CD"],
-  projects: ["GymSync", "ResumeIQ", "Digital Analytics Dashboard"],
-  target: "Python Developer, Backend Developer, Full Stack Developer",
-};
+const RESUMES = [
+  {
+    id: "python",
+    tab: "Python Full Stack",
+    role: "Python Full Stack Developer",
+    headline: "Python, FastAPI, Django REST Framework, Flask and React.js",
+    file: "/resumes/Rahul_S_Resume.pdf",
+    summary:
+      "End-to-end Python web application development covering backend APIs, responsive React interfaces, relational databases, authentication, Docker and automated CI/CD deployments.",
+    focus: ["Python", "FastAPI", "Django REST Framework", "Flask", "React.js", "TypeScript", "PostgreSQL", "MySQL", "Redis", "Docker", "Pytest", "GitHub Actions"],
+    projects: ["GymSync", "ResumeIQ", "Digital Marketing Analytics Dashboard", "Plant Disease Detection"],
+    target: "Python Full Stack Developer, Python Backend Developer, Backend Engineer",
+  },
+];
 
-function Resume() {
+function Resumes() {
+  const [activeId, setActiveId] = useState("python");
   const [showPreview, setShowPreview] = useState(false);
 
+  const active = RESUMES.find((resume) => resume.id === activeId) ?? RESUMES[0];
+
   return (
-    <section id="resume" className="section resumes-section">
+    <section id="resumes" className="section resumes-section">
       <div className="section-container">
         <Reveal>
           <div className="section-kicker blue-kicker">
             <span>07</span>
-            RESUME
+            RESUMES
           </div>
 
           <h2 className="massive-title light-title">
-            My resume,
+            The right resume
             <br />
-            <span>one click away.</span>
+            <span>for the right role.</span>
           </h2>
 
-          <p className="resumes-intro">Preview it here or download the PDF.</p>
+          <p className="resumes-intro">
+            View the Python Full Stack profile and download the resume PDF.
+          </p>
         </Reveal>
 
         <Reveal className="resume-panel">
-          <div className="resume-body">
+          <div className="resume-tabs" role="tablist" aria-label="Resume roles">
+            {RESUMES.map((resume) => (
+              <button
+                key={resume.id}
+                type="button"
+                role="tab"
+                aria-selected={resume.id === active.id}
+                className={`resume-tab ${resume.id === active.id ? "active" : ""}`}
+                onClick={() => {
+                  setActiveId(resume.id);
+                  setShowPreview(false);
+                }}
+              >
+                {resume.tab}
+              </button>
+            ))}
+          </div>
+
+          <div className="resume-body" role="tabpanel">
             <div className="resume-details">
-              <h3>{RESUME.role}</h3>
-              <p className="resume-headline">{RESUME.headline}</p>
-              <p className="resume-summary">{RESUME.summary}</p>
+              <h3>{active.role}</h3>
+              <p className="resume-headline">{active.headline}</p>
+              <p className="resume-summary">{active.summary}</p>
 
               <div className="resume-block">
                 <strong>Key skills</strong>
                 <div className="resume-chips">
-                  {RESUME.focus.map((item) => (
+                  {active.focus.map((item) => (
                     <span key={item}>{item}</span>
                   ))}
                 </div>
@@ -1391,7 +1488,7 @@ function Resume() {
               <div className="resume-block">
                 <strong>Featured projects</strong>
                 <ul>
-                  {RESUME.projects.map((project) => (
+                  {active.projects.map((project) => (
                     <li key={project}>{project}</li>
                   ))}
                 </ul>
@@ -1399,11 +1496,11 @@ function Resume() {
 
               <div className="resume-block">
                 <strong>Best for</strong>
-                <p>{RESUME.target}</p>
+                <p>{active.target}</p>
               </div>
 
               <div className="resume-actions">
-                <a href={RESUME.file} download className="resume-download">
+                <a href={active.file} download className="resume-download">
                   Download PDF
                   <span>↓</span>
                 </a>
@@ -1417,7 +1514,12 @@ function Resume() {
                   {showPreview ? "Hide preview" : "Preview resume"}
                 </button>
 
-                <a href={RESUME.file} target="_blank" rel="noopener noreferrer" className="resume-open">
+                <a
+                  href={active.file}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="resume-open"
+                >
                   Open in new tab
                   <span>↗</span>
                 </a>
@@ -1426,7 +1528,11 @@ function Resume() {
 
             {showPreview && (
               <div className="resume-preview">
-                <iframe src={`${RESUME.file}#view=FitH`} title="Resume preview" />
+                <iframe
+                  key={active.file}
+                  src={`${active.file}#view=FitH`}
+                  title={`${active.role} resume preview`}
+                />
               </div>
             )}
           </div>
@@ -1461,8 +1567,9 @@ function Contact() {
           </h2>
 
           <p>
-            Open to Python Full Stack and Backend Developer roles. Whether it's
-            a quick question or a project idea, my inbox is open.
+            Open to Python Full Stack Developer and Python Backend Developer
+            opportunities. Whether it's a quick question or a project idea,
+            my inbox is open.
           </p>
 
           <a href="mailto:srinivasrahul838@gmail.com" className="contact-email">
@@ -1476,11 +1583,19 @@ function Contact() {
           </div>
 
           <div className="social-links">
-            <a href="https://www.linkedin.com/in/rahul-s-6460b1238" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://www.linkedin.com/in/rahul-s-6460b1238"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               LinkedIn
             </a>
 
-            <a href="https://github.com/RAHUL2525252525" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://github.com/RAHUL2525252525"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               GitHub
             </a>
           </div>
