@@ -53,10 +53,7 @@ const hasRoute = (route) => Object.prototype.hasOwnProperty.call(ROUTES, route);
 /* ---------- ROLE FILTERS (#python, #ai-ml, #java, #all open Projects with that tab) ---------- */
 
 const ROLE_TABS = [
-  { id: "all", label: "All" },
-  { id: "python", label: "Python" },
-  { id: "ai-ml", label: "AI & ML" },
-  { id: "java", label: "Java" },
+  { id: "python", label: "Python Full Stack" },
 ];
 const ROLE_IDS = ROLE_TABS.map((tab) => tab.id);
 const isRoleHash = (route) => ROLE_IDS.includes(route);
@@ -563,34 +560,32 @@ function About() {
         <div className="about-layout">
           <Reveal className="about-main">
             <p className="lead">
-              Computer Science graduate (B.E. CSE 2026, 8.00 CGPA) who ships complete Python products, from the
-              database schema to the live URL.
+              B.E. Computer Science graduate (2026, 8.00 CGPA) focused on building complete web applications with
+              Python — from backend APIs and database design to responsive React interfaces.
             </p>
             <p>
-              My core work is Python: REST APIs with FastAPI, Django REST Framework and Flask, React.js frontends,
-              PostgreSQL and MySQL, JWT authentication and Docker. I automate deployments with GitHub Actions CI/CD
-              and host apps on Render and Vercel. I also have side experience in Java Spring Boot through BankSphere
-              and ShopSphere.
+              My core stack is Python, FastAPI, Django REST Framework, Flask and React.js. I work with PostgreSQL,
+              MySQL and Redis for data, build REST APIs with authentication, and use Docker and GitHub Actions to
+              test, package and deploy applications.
             </p>
             <p>
-              During my internship at MR. TechLab LLP (AppMind AI) I built and deployed three full-stack web apps with
-              Flask, Firebase and Google Authentication, plus a companion Flutter Android APK, and integrated the Groq,
-              Gemini and OpenRouter APIs into the backends. Earlier, two AI &amp; Data Science internship phases at
-              Knowx Innovations gave me a base in Python, SQL, machine learning, OpenCV, Keras and TensorFlow.
+              As a Python Full-Stack Developer Intern at MR. TechLab LLP (AppMind AI), I developed and deployed
+              ResumeIQ and the Digital Marketing Analytics Dashboard using Python backend frameworks, React.js,
+              Firebase, MySQL and Docker. I also integrated Gemini and Groq APIs into backend services and worked
+              with automated deployments to Render and Vercel.
             </p>
             <p>
-              For my B.E. major project, Plant Disease Detection, I trained a CNN on a 1.5 GB Kaggle crop-leaf dataset,
-              reaching 90% validation accuracy, with a Streamlit interface for live predictions and downloadable PDF
-              reports.
+              My project work includes GymSync, a FastAPI-based workout platform, and Plant Disease Detection,
+              a Python and Streamlit application built around a trained image-classification model.
             </p>
           </Reveal>
 
           <Reveal className="about-stats">
             {[
-              ["8", "Live deployed applications"],
-              ["3", "Backend frameworks: FastAPI, Django, Flask"],
-              ["3", "Internship experiences"],
-              ["90%", "CNN validation accuracy"],
+              ["3", "Python backend frameworks"],
+              ["4", "Featured Python projects"],
+              ["8.00", "B.E. CGPA / 10"],
+              ["2026", "Computer Science graduate"],
             ].map(([value, label]) => (
               <div key={label} className="stat-card tilt">
                 <strong>{value}</strong>
@@ -608,34 +603,29 @@ function About() {
 
 const SKILL_GROUPS = [
   {
-    title: "Backend & APIs",
-    description: "Async and relational Python backends with secure API design.",
-    items: ["Python", "FastAPI", "Django REST Framework", "Flask", "REST APIs", "Async Programming", "Streamlit", "Pytest", "Postman"],
+    title: "Python backend & APIs",
+    description: "The core of my development work — building, testing and structuring backend services.",
+    items: ["Python", "FastAPI", "Django REST Framework", "Flask", "RESTful APIs", "Celery", "Pytest", "Postman"],
   },
   {
-    title: "Frontend & runtime",
-    description: "Responsive interfaces that talk to those APIs.",
-    items: ["React.js", "JavaScript (ES6+)", "Node.js", "HTML5", "CSS3", "Responsive Web Design", "Flutter"],
+    title: "Frontend development",
+    description: "Responsive user interfaces connected to Python-powered backend services.",
+    items: ["React.js", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3", "Tailwind CSS", "Responsive Web Design"],
   },
   {
-    title: "Databases & auth",
-    description: "Normalized schemas, deep SQL and secure sign-in.",
-    items: ["PostgreSQL", "MySQL", "Firebase (Firestore & Auth)", "Relational Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"],
+    title: "Databases & authentication",
+    description: "Relational data modelling, querying and secure application access.",
+    items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "Relational Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"],
   },
   {
-    title: "DevOps & cloud",
-    description: "Containerised builds and automated deployments.",
+    title: "DevOps & deployment",
+    description: "Packaging applications and automating repeatable cloud deployments.",
     items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel"],
   },
   {
-    title: "LLM & machine learning",
-    description: "LLM integrations plus deep learning and data tooling.",
-    items: ["Gemini API", "Groq API", "OpenRouter API", "LangChain", "RAG", "Prompt Engineering", "TensorFlow", "Keras", "CNN", "OpenCV", "Scikit-learn", "Pandas", "NumPy", "Power BI", "Tableau"],
-  },
-  {
-    title: "Java (additional)",
-    description: "Spring Boot services from my full-stack projects.",
-    items: ["Core & Advanced Java", "Spring Boot", "Spring Security", "Spring Data JPA", "JDBC", "RBAC", "Maven", "JUnit", "OOP & DSA"],
+    title: "Python integrations & data",
+    description: "External service integration and practical data processing in Python applications.",
+    items: ["Gemini API", "Groq API", "LLM API Integration", "Pandas", "CSV Data Cleaning", "Android Studio (APK Packaging)"],
   },
 ];
 
@@ -646,9 +636,9 @@ function Skills() {
         <Reveal>
           <p className="tag">Technical skills</p>
           <h2 className="title">
-            Tools I use to
+            Python tools I use
             <br />
-            ship software.
+            to ship products.
           </h2>
         </Reveal>
 
@@ -674,15 +664,15 @@ function Skills() {
 
 const EXPERIENCES = [
   {
-    type: "Python, AI & full-stack internship",
-    role: "AI Engineering Intern",
+    type: "Python full-stack development internship",
+    role: "Python Full-Stack Developer Intern",
     company: "MR. TechLab LLP (AppMind AI) · Bengaluru",
     date: "Jan 2026 – May 2026",
-    summary: "Built and deployed three production full-stack web apps and a companion Flutter Android APK using Python, Flask, Firebase and Docker.",
+    summary: "Developed and deployed two full-stack web applications — ResumeIQ and the Digital Marketing Analytics Dashboard — using Python backend frameworks and React.js.",
     points: [
-      "Built and deployed 3 full-stack web apps using Python, Flask, Firebase and Google Authentication; containerised with Docker and hosted on Vercel (frontend) and Render (backend).",
-      "Architected multi-LLM pipelines across the Groq, Gemini and OpenRouter APIs for automated reasoning, study assistance and data analytics.",
-      "Developed AI Exam Companion, Life Decision Assistant and Digital Analytics Dashboard, with GitHub Actions CI/CD to Render and Vercel.",
+      "Built the applications with Python (Flask and Django REST Framework), React.js, Firebase, MySQL and Docker.",
+      "Integrated Groq and Gemini APIs into backend services and configured GitHub Actions CI/CD workflows.",
+      "Worked with cloud deployments to Render and Vercel, and learned Android APK building and packaging in Android Studio.",
     ],
   },
   {
@@ -716,9 +706,9 @@ function Experience() {
         <Reveal>
           <p className="tag">Experience</p>
           <h2 className="title">
-            Where I learned
+            My development
             <br />
-            to build.
+            experience.
           </h2>
         </Reveal>
 
@@ -788,7 +778,7 @@ const PROJECTS = [
   },
   {
     id: "aiexamcompanion",
-    category: "ai-ml",
+    category: "python",
     label: "AI / ML application",
     title: "AI Exam Companion",
     image: AIEXAM_IMAGE,
@@ -799,7 +789,7 @@ const PROJECTS = [
   },
   {
     id: "lifedecisionassistant",
-    category: "ai-ml",
+    category: "python",
     label: "AI / ML application",
     title: "Life Decision Assistant",
     image: LIFEDECISION_IMAGE,
@@ -810,7 +800,7 @@ const PROJECTS = [
   },
   {
     id: "plantdiseasedetection",
-    category: "ai-ml",
+    category: "python",
     label: "AI / ML application",
     title: "Plant Disease Detection",
     image: PLANTDISEASE_IMAGE,
@@ -843,7 +833,15 @@ const PROJECTS = [
   },
 ];
 
-const filterProjects = (projects, role) => (role === "all" ? projects : projects.filter((p) => p.category === role));
+const FEATURED_PYTHON_PROJECTS = new Set([
+  "gymsync",
+  "resumeiq",
+  "digitalanalyticsdashboard",
+  "plantdiseasedetection",
+]);
+
+const filterProjects = (projects) =>
+  projects.filter((project) => project.category === "python" && FEATURED_PYTHON_PROJECTS.has(project.id));
 const openProject = (projectId) => {
   window.location.hash = `#${projectId}`;
 };
@@ -857,7 +855,7 @@ function getInitialRole() {
   } catch {
     /* sessionStorage unavailable */
   }
-  return "all";
+  return "python";
 }
 
 function Projects() {
@@ -883,7 +881,7 @@ function Projects() {
     window.history.replaceState(null, "", roleId === "all" ? "#projects" : `#${roleId}`);
   };
 
-  const visibleProjects = filterProjects(PROJECTS, activeRole);
+  const visibleProjects = filterProjects(PROJECTS);
   const countLabel = String(visibleProjects.length).padStart(2, "0");
 
   return (
@@ -897,9 +895,8 @@ function Projects() {
             and shipped.
           </h2>
           <p className="sec-intro">
-            Eight deployed applications led by Python full-stack work, plus AI/ML projects with CNNs and multi-LLM
-            integrations and two Java/Spring Boot systems, covering REST APIs, relational databases, authentication
-            and Dockerized deployments, end to end.
+            A selection of Python projects from my development work — FastAPI, Django REST Framework, Flask and
+            Streamlit applications backed by relational databases, authentication, testing and cloud deployment.
           </p>
         </Reveal>
 
@@ -1245,34 +1242,12 @@ const RESUMES = [
     id: "python",
     tab: "Python Full Stack",
     role: "Python Full Stack Developer",
-    headline: "FastAPI, Django REST, Flask and React.js",
+    headline: "FastAPI, Django REST Framework, Flask and React.js",
     file: "/resumes/Rahul_S_Resume.pdf",
-    summary: "End-to-end web applications from relational database design to cloud deployment, with JWT authentication, Docker, GitHub Actions CI/CD and LLM API integration.",
-    focus: ["FastAPI", "Django REST Framework", "Flask", "React.js", "Node.js", "PostgreSQL", "MySQL", "Docker", "CI/CD"],
-    projects: ["GymSync", "ResumeIQ", "Digital Analytics Dashboard"],
-    target: "Python Developer, Backend Developer, Full Stack Developer",
-  },
-  {
-    id: "aiml",
-    tab: "AI & ML",
-    role: "AI & Machine Learning Engineer",
-    headline: "Generative AI, multi-LLM orchestration and deep learning",
-    file: "/resumes/Rahul_S_AI_ML.pdf",
-    summary: "Deep learning computer vision models, RAG workflows and multi-LLM web and mobile applications, built with Python, TensorFlow, Keras, LangChain and the Gemini, Groq and OpenRouter APIs.",
-    focus: ["TensorFlow", "Keras", "CNN & VGG16", "OpenCV", "LangChain", "RAG", "Multi-LLM routing", "Flutter"],
-    projects: ["Plant Disease Detection", "Life Decision Assistant", "AI Exam Companion"],
-    target: "AI/ML Engineer, Generative AI Developer",
-  },
-  {
-    id: "java",
-    tab: "Java",
-    role: "Java Full Stack Developer (Additional)",
-    headline: "Spring Boot, React.js, PostgreSQL and MySQL",
-    file: "/resumes/Rahul_S_Java.pdf",
-    summary: "Secure RESTful APIs and full-stack systems in Core and Advanced Java, with Spring Security, Spring Data JPA, role-based access control and automated CI/CD.",
-    focus: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "React.js", "PostgreSQL", "Maven", "DSA & OOP"],
-    projects: ["BankSphere — Online Banking System", "ShopSphere — E-Commerce Platform"],
-    target: "Java Full Stack Developer, Software Engineer",
+    summary: "End-to-end Python web applications from relational database design to cloud deployment, with REST APIs, authentication, Docker, GitHub Actions CI/CD and LLM API integration.",
+    focus: ["Python", "FastAPI", "Django REST Framework", "Flask", "React.js", "TypeScript", "PostgreSQL", "MySQL", "Redis", "Docker", "Pytest", "GitHub Actions"],
+    projects: ["GymSync", "ResumeIQ", "Digital Marketing Analytics Dashboard", "Plant Disease Detection"],
+    target: "Python Developer, Backend Developer, Python Full Stack Developer",
   },
 ];
 
