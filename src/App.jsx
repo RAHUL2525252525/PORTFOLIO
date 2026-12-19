@@ -13,7 +13,9 @@ import { sortGlobImages } from "./projects/galleryUtils";
 
 import "./index.css";
 
-/* ---------- PROJECT PREVIEW IMAGES (folder names are case-sensitive on Linux hosts) ---------- */
+/* ---------- PROJECT PREVIEW IMAGES ---------- */
+/* NOTE: folder names are case-sensitive on Linux hosts (Vercel/Render).
+   Make sure the folder on disk matches exactly (e.g. "ResumeIQ"). */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
 const banksphereRaw = import.meta.glob("./assets/projects/banksphere/*.png", { eager: true, import: "default" });
@@ -24,9 +26,16 @@ const gymSyncRaw = import.meta.glob("./assets/projects/gymsync/*.png", { eager: 
 const resumeiqRaw = import.meta.glob("./assets/projects/ResumeIQ/*.png", { eager: true, import: "default" });
 const plantDiseaseRaw = import.meta.glob("./assets/projects/plantdiseasedetection/*.{png,jpg,jpeg,webp}", { eager: true, import: "default" });
 
-const first = (raw) => sortGlobImages(raw)[0] ?? null;
+const SHOPSPHERE_IMAGE = sortGlobImages(shopsphereRaw)[0] ?? null;
+const BANKSPHERE_IMAGE = sortGlobImages(banksphereRaw)[0] ?? null;
+const LIFEDECISION_IMAGE = sortGlobImages(lifeDecisionRaw)[0] ?? null;
+const AIEXAM_IMAGE = sortGlobImages(aiExamRaw)[0] ?? null;
+const DIGITALANALYTICS_IMAGE = sortGlobImages(digitalAnalyticsRaw)[0] ?? null;
+const GYMSYNC_IMAGE = sortGlobImages(gymSyncRaw)[0] ?? null;
+const RESUMEIQ_IMAGE = sortGlobImages(resumeiqRaw)[0] ?? null;
+const PLANTDISEASE_IMAGE = sortGlobImages(plantDiseaseRaw)[0] ?? null;
 
-/* ---------- ROUTES + HASH ROUTING ---------- */
+/* ---------- PROJECT ROUTES ---------- */
 
 const ROUTES = {
   shopsphere: ShopSphere,
@@ -41,14 +50,18 @@ const ROUTES = {
 
 const hasRoute = (route) => Object.prototype.hasOwnProperty.call(ROUTES, route);
 
+/* ---------- ROLE FILTERS (#python, #ai-ml, #java, #all open Projects with that tab) ---------- */
+
 const ROLE_TABS = [
   { id: "all", label: "All" },
   { id: "python", label: "Python" },
   { id: "ai-ml", label: "AI & ML" },
   { id: "java", label: "Java" },
 ];
-const ROLE_IDS = ROLE_TABS.map((t) => t.id);
+const ROLE_IDS = ROLE_TABS.map((tab) => tab.id);
 const isRoleHash = (route) => ROLE_IDS.includes(route);
+
+/* ---------- HASH ROUTING ---------- */
 
 const getHashRoute = () => window.location.hash.replace(/^#\/?/, "").toLowerCase();
 
@@ -57,7 +70,8 @@ function scrollToSection(route, smooth = true) {
     window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
     return;
   }
-  const section = document.getElementById(isRoleHash(route) ? "projects" : route);
+  const targetId = isRoleHash(route) ? "projects" : route;
+  const section = document.getElementById(targetId);
   if (section) section.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
 }
 
@@ -69,22 +83,30 @@ function useHashRoute() {
 
   useEffect(() => {
     let timer;
-    const onChange = () => {
-      const next = getHashRoute();
+
+    const handleHashChange = () => {
+      const newRoute = getHashRoute();
       clearTimeout(timer);
-      if (hasRoute(next)) {
-        setRoute(next);
+
+      if (hasRoute(newRoute)) {
+        setRoute(newRoute);
         window.scrollTo({ top: 0, behavior: "auto" });
         return;
       }
+
       setRoute("");
-      timer = setTimeout(() => scrollToSection(next, true), 60);
+      timer = setTimeout(() => scrollToSection(newRoute, true), 60);
     };
-    window.addEventListener("hashchange", onChange);
-    const initial = getHashRoute();
-    if (initial && !hasRoute(initial)) timer = setTimeout(() => scrollToSection(initial, false), 80);
+
+    window.addEventListener("hashchange", handleHashChange);
+
+    const initialRoute = getHashRoute();
+    if (initialRoute && !hasRoute(initialRoute)) {
+      timer = setTimeout(() => scrollToSection(initialRoute, false), 80);
+    }
+
     return () => {
-      window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("hashchange", handleHashChange);
       clearTimeout(timer);
     };
   }, []);
@@ -92,30 +114,33 @@ function useHashRoute() {
   return route;
 }
 
-/* ---------- SHARED HELPERS ---------- */
+/* ---------- SCROLL REVEAL ---------- */
 
 function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const element = ref.current;
+    if (!element) return;
+
     if (typeof IntersectionObserver === "undefined") {
       setInView(true);
       return;
     }
-    const io = new IntersectionObserver(
+
+    const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);
-          io.disconnect();
+          observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -45px 0px" }
     );
-    io.observe(el);
-    return () => io.disconnect();
+
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -126,11 +151,12 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
 }
 
 function ScrollProgress() {
-  const [p, setP] = useState(0);
+  const [progress, setProgress] = useState(0);
+
   useEffect(() => {
     const update = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      setP(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
+      setProgress(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -140,30 +166,139 @@ function ScrollProgress() {
       window.removeEventListener("resize", update);
     };
   }, []);
-  return <div className="progress" style={{ width: `${p}%` }} aria-hidden="true" />;
+
+  return <div className="scroll-progress" style={{ width: `${progress}%` }} aria-hidden="true" />;
 }
 
-/* 3D tilt on any element with the .tilt class (desktop only) */
+/* ---------- BACKGROUND VIDEO ----------
+   Put your video at  public/bg-video.mp4  (dark, loopable, ideally under 8 MB).
+   If the file is missing, an animated particle network is drawn instead. */
+
+function BackgroundVideo() {
+  const canvasRef = useRef(null);
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      videoRef.current?.pause();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (playing) return undefined;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+
+    const ctx = canvas.getContext("2d");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w = 0;
+    let h = 0;
+    let raf = 0;
+    let points = [];
+
+    const resize = () => {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = w < 700 ? 38 : 80;
+      points = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: (Math.random() - 0.5) * 0.35,
+      }));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of points) {
+        if (!still) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+        }
+        ctx.fillStyle = "rgba(255, 200, 61, 0.85)";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < points.length; i += 1) {
+        for (let j = i + 1; j < points.length; j += 1) {
+          const dx = points[i].x - points[j].x;
+          const dy = points[i].y - points[j].y;
+          const d = Math.hypot(dx, dy);
+          if (d < 140) {
+            ctx.strokeStyle = `rgba(139, 108, 255, ${0.3 * (1 - d / 140)})`;
+            ctx.beginPath();
+            ctx.moveTo(points[i].x, points[i].y);
+            ctx.lineTo(points[j].x, points[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      if (!still) raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    draw();
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, [playing]);
+
+  return (
+    <div className="bg" aria-hidden="true">
+      <canvas ref={canvasRef} className="bg-canvas" />
+      <video
+        ref={videoRef}
+        className={`bg-video ${playing ? "on" : ""}`}
+        src="/bg-video.mp4"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onPlaying={() => setPlaying(true)}
+        onError={() => setPlaying(false)}
+      />
+      <div className="bg-shade" />
+    </div>
+  );
+}
+
+/* ---------- 3D TILT (any .tilt element, desktop only) ---------- */
+
 function TiltEffect() {
   useEffect(() => {
-    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(hover: none)").matches) return undefined;
     let last = null;
+
     const reset = (el) => {
       el?.style.setProperty("--rx", "0deg");
       el?.style.setProperty("--ry", "0deg");
     };
+
     const move = (e) => {
       const el = e.target.closest?.(".tilt");
       if (last && last !== el) reset(last);
       last = el;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      el.style.setProperty("--ry", `${(((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(2)}deg`);
-      el.style.setProperty("--rx", `${((-(e.clientY - r.top) / r.height + 0.5) * 12).toFixed(2)}deg`);
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      el.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
+      el.style.setProperty("--rx", `${(-y * 9).toFixed(2)}deg`);
+      el.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(0)}%`);
+      el.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(0)}%`);
     };
+
     window.addEventListener("mousemove", move, { passive: true });
     return () => window.removeEventListener("mousemove", move);
   }, []);
+
   return null;
 }
 
@@ -172,15 +307,16 @@ function TiltEffect() {
 export default function App() {
   const route = useHashRoute();
   const ProjectPage = hasRoute(route) ? ROUTES[route] : null;
+
   if (ProjectPage) return <ProjectPage />;
 
   return (
     <div className="portfolio">
+      <BackgroundVideo />
       <ScrollProgress />
       <TiltEffect />
       <Navbar />
       <Hero />
-      <Marquee />
       <About />
       <Skills />
       <Experience />
@@ -202,70 +338,83 @@ const NAV_ITEMS = [
   ["experience", "Experience"],
   ["projects", "Projects"],
   ["education", "Education"],
-  ["certifications", "Certificates"],
+  ["certifications", "Certifications"],
   ["resumes", "Resumes"],
   ["contact", "Contact"],
 ];
 
 function Navbar() {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
 
   useEffect(() => {
-    const onScroll = () => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 30);
       let current = "";
       for (const [id] of NAV_ITEMS) {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= 140) current = id;
       }
-      setActive(current);
+      setActiveSection(current);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const go = (e, id) => {
-    e.preventDefault();
-    setOpen(false);
-    if (getHashRoute() === id) scrollToSection(id, true);
-    else window.location.hash = `#${id}`;
+  const handleNavClick = (event, sectionId) => {
+    event.preventDefault();
+    setMobileMenu(false);
+    if (getHashRoute() === sectionId) {
+      scrollToSection(sectionId, true);
+      return;
+    }
+    window.location.hash = `#${sectionId}`;
   };
 
-  const home = (e) => {
-    e.preventDefault();
-    setOpen(false);
+  const handleLogoClick = (event) => {
+    event.preventDefault();
+    setMobileMenu(false);
     if (window.location.hash) window.location.hash = "";
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
-    <nav className="nav">
-      <div className="nav-in">
-        <a href="#" className="logo" onClick={home} aria-label="Go to homepage">
-          <b>R</b>ahul
+    <nav className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
+      <div className="nav-container">
+        <a href="#" className="nav-logo" onClick={handleLogoClick} aria-label="Go to homepage">
+          <span className="logo-mark">R</span>
+          <span>Rahul S</span>
         </a>
 
-        <div id="main-navigation" className={`links ${open ? "open" : ""}`}>
+        <div id="main-navigation" className={`nav-links ${mobileMenu ? "mobile-open" : ""}`}>
           {NAV_ITEMS.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className={active === id ? "active" : ""} onClick={(e) => go(e, id)}>
+            <a
+              key={id}
+              href={`#${id}`}
+              className={activeSection === id ? "active" : ""}
+              aria-current={activeSection === id ? "true" : undefined}
+              onClick={(e) => handleNavClick(e, id)}
+            >
               {label}
             </a>
           ))}
         </div>
 
-        <a href="#resumes" className="nav-cta" onClick={(e) => go(e, "resumes")}>
+        <a href="#resumes" className="nav-contact" onClick={(e) => handleNavClick(e, "resumes")}>
           Get resume
         </a>
 
         <button
           type="button"
-          className={`burger ${open ? "active" : ""}`}
-          onClick={() => setOpen((v) => !v)}
+          className={`mobile-menu-button ${mobileMenu ? "active" : ""}`}
+          onClick={() => setMobileMenu((previous) => !previous)}
           aria-label="Toggle navigation menu"
-          aria-expanded={open}
+          aria-expanded={mobileMenu}
           aria-controls="main-navigation"
         >
+          <span />
           <span />
           <span />
         </button>
@@ -274,17 +423,21 @@ function Navbar() {
   );
 }
 
-/* ---------- HERO: a real 3D cube that follows the mouse ---------- */
+/* ---------- HERO: 3D full-stack layers + live terminal ---------- */
 
-const CUBE_FACES = ["front", "back", "right", "left", "top", "bottom"];
-const CUBE_LABELS = { back: "Python", right: "AI / ML", left: "Java", top: "FastAPI", bottom: "TensorFlow" };
+const STACK_LAYERS = [
+  { name: "React.js", detail: "Frontend" },
+  { name: "FastAPI · Django · Flask", detail: "API layer" },
+  { name: "PostgreSQL · MySQL · Firebase", detail: "Data layer" },
+  { name: "Docker · GitHub Actions", detail: "Deploy" },
+];
 
-function HeroCube() {
+function StackScene() {
   const ref = useRef(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia("(hover: none)").matches) return;
+    if (!el || window.matchMedia("(hover: none)").matches) return undefined;
     const move = (e) => {
       el.style.setProperty("--mx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
       el.style.setProperty("--my", (e.clientY / window.innerHeight - 0.5).toFixed(3));
@@ -294,31 +447,44 @@ function HeroCube() {
   }, []);
 
   return (
-    <div className="cube-scene" ref={ref}>
-      <div className="cube-tilt">
-        <div className="cube">
-          {CUBE_FACES.map((face) => (
-            <div key={face} className={`cube-face ${face}`}>
-              {face === "front" ? (
-                <img src="/rahul-profile.jpg" alt="Rahul S" />
-              ) : (
-                <span>{CUBE_LABELS[face]}</span>
-              )}
-            </div>
-          ))}
-        </div>
+    <div className="scene" ref={ref} aria-hidden="true">
+      <div className="stack">
+        <div className="beam" />
+        {STACK_LAYERS.map((layer, i) => (
+          <div key={layer.name} className="layer" style={{ "--i": i }}>
+            <span className="layer-detail">{layer.detail}</span>
+            <strong>{layer.name}</strong>
+          </div>
+        ))}
       </div>
-      <div className="cube-shadow" aria-hidden="true" />
-      <span className="chip chip-a">Python backends</span>
-      <span className="chip chip-b">Multi-LLM apps</span>
-      <span className="chip chip-c">90% CNN accuracy</span>
+    </div>
+  );
+}
+
+function Terminal() {
+  return (
+    <div className="terminal tilt" aria-hidden="true">
+      <div className="terminal-bar">
+        <i />
+        <i />
+        <i />
+        <span>deploy.sh</span>
+      </div>
+      <pre>
+        <span style={{ "--d": 0 }}>$ docker compose up -d</span>
+        <span style={{ "--d": 1 }} className="ok">✔ fastapi  running on :8000</span>
+        <span style={{ "--d": 2 }} className="ok">✔ postgres ready</span>
+        <span style={{ "--d": 3 }} className="ok">✔ react    built and served</span>
+        <span style={{ "--d": 4 }}>GET /api/workouts 200 OK 42ms</span>
+        <span style={{ "--d": 5 }} className="caret">$ </span>
+      </pre>
     </div>
   );
 }
 
 function Hero() {
-  const goTo = (hash) => (e) => {
-    e.preventDefault();
+  const goTo = (hash) => (event) => {
+    event.preventDefault();
     window.location.hash = hash;
   };
 
@@ -326,20 +492,19 @@ function Hero() {
     <section className="hero">
       <div className="hero-in">
         <div className="hero-copy">
-          <p className="hero-kicker">Python &amp; AI/ML engineer · Bengaluru</p>
+          <p className="hero-badge">
+            <i /> Open to Python Full Stack roles · Bengaluru
+          </p>
 
-          <h1>
-            <span className="h1-line">Rahul</span>
-            <span className="h1-line h1-alt">S.</span>
-          </h1>
+          <h1>Rahul S.</h1>
 
-          <p className="hero-title">Python &amp; AI/ML Engineer | Scalable Backends &amp; Intelligent Systems</p>
+          <p className="hero-title">Python Full Stack Developer</p>
+          <p className="hero-stack">FastAPI · Django REST · Flask · React.js · PostgreSQL · Docker</p>
 
           <p className="hero-desc">
-            I build scalable, secure backends with <strong>FastAPI, Django REST and Flask</strong> and ship the
-            intelligent layer on top: <strong>CNN models and multi-LLM applications</strong> built with TensorFlow,
-            Gemini, Groq and OpenRouter. I also bring side experience in <strong>Java (Spring Boot)</strong>. Every
-            project goes live with JWT authentication, Docker and GitHub Actions CI/CD.
+            I build end-to-end web applications, from relational database design to cloud deployment. Secure REST
+            APIs, responsive React.js frontends, JWT authentication, LLM API integration and automated CI/CD. Eight
+            of my projects are live right now.
           </p>
 
           <div className="hero-actions">
@@ -350,29 +515,19 @@ function Hero() {
               Download resume
             </a>
           </div>
-
-          <p className="hero-open">
-            <i /> Open to Python &amp; AI/ML roles
-          </p>
         </div>
 
-        <HeroCube />
+        <div className="hero-visual">
+          <StackScene />
+          <Terminal />
+        </div>
+      </div>
+
+      <div className="hero-scroll" aria-hidden="true">
+        <span>Scroll</span>
+        <i />
       </div>
     </section>
-  );
-}
-
-function Marquee() {
-  const words = ["Python", "FastAPI", "Django", "Flask", "TensorFlow", "Gemini", "Groq", "Docker", "React", "Spring Boot"];
-  const row = [...words, ...words];
-  return (
-    <div className="marquee" aria-hidden="true">
-      <div className="marquee-track">
-        {row.map((w, i) => (
-          <span key={`${w}-${i}`}>{w}</span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -384,48 +539,47 @@ function About() {
       <div className="wrap">
         <Reveal>
           <p className="tag">About me</p>
-          <h2 className="big">
-            Python first.
+          <h2 className="title">
+            One developer,
             <br />
-            Builder always.
+            the whole stack.
           </h2>
         </Reveal>
 
-        <div className="about-grid">
-          <Reveal className="about-text">
+        <div className="about-layout">
+          <Reveal className="about-main">
             <p className="lead">
-              I'm a Python and AI/ML developer who ships complete products — from database design to live deployment —
-              with Java full-stack experience on the side.
+              Computer Science graduate (B.E. CSE 2026, 8.00 CGPA) who ships complete Python products, from the
+              database schema to the live URL.
             </p>
             <p>
-              My core work is in Python: REST APIs with FastAPI, Flask and Django REST Framework, React.js frontends,
-              PostgreSQL and MySQL, JWT authentication and Docker. I automate deployments with GitHub Actions CI/CD and
-              host apps on Render and Vercel. On the side, I have also built Java Spring Boot systems with Spring
-              Security and Spring Data JPA in BankSphere and ShopSphere.
+              My core work is Python: REST APIs with FastAPI, Django REST Framework and Flask, React.js frontends,
+              PostgreSQL and MySQL, JWT authentication and Docker. I automate deployments with GitHub Actions CI/CD
+              and host apps on Render and Vercel. I also have side experience in Java Spring Boot through BankSphere
+              and ShopSphere.
             </p>
             <p>
-              During my AI internship at MR. TechLab LLP (AppMind AI) I built and deployed three full-stack web apps —
-              AI Exam Companion, Life Decision Assistant and Digital Analytics Dashboard — using Flask, Firebase and
-              Google Authentication, plus a companion Flutter Android APK. I orchestrated multi-LLM pipelines across
-              Gemini, Groq and OpenRouter. I also completed two AI &amp; Data Science internship phases at Knowx
-              Innovations, working with Python, SQL, machine learning, OpenCV, Keras and TensorFlow.
+              During my internship at MR. TechLab LLP (AppMind AI) I built and deployed three full-stack web apps with
+              Flask, Firebase and Google Authentication, plus a companion Flutter Android APK, and integrated the Groq,
+              Gemini and OpenRouter APIs into the backends. Earlier, two AI &amp; Data Science internship phases at
+              Knowx Innovations gave me a base in Python, SQL, machine learning, OpenCV, Keras and TensorFlow.
             </p>
             <p>
-              For my B.E. major project, Plant Disease Detection, I trained a CNN on a 1.5 GB Kaggle crop-leaf image
-              dataset to detect plant diseases, reaching 90% validation accuracy, with a Streamlit interface for live
-              predictions and downloadable PDF reports.
+              For my B.E. major project, Plant Disease Detection, I trained a CNN on a 1.5 GB Kaggle crop-leaf dataset,
+              reaching 90% validation accuracy, with a Streamlit interface for live predictions and downloadable PDF
+              reports.
             </p>
           </Reveal>
 
-          <Reveal className="stats">
+          <Reveal className="about-stats">
             {[
               ["8", "Live deployed applications"],
-              ["90%", "CNN validation accuracy"],
-              ["3", "Tracks: Python, AI/ML, Java"],
+              ["3", "Backend frameworks: FastAPI, Django, Flask"],
               ["3", "Internship experiences"],
-            ].map(([n, label]) => (
-              <div key={label} className="stat tilt">
-                <strong>{n}</strong>
+              ["90%", "CNN validation accuracy"],
+            ].map(([value, label]) => (
+              <div key={label} className="stat-card tilt">
+                <strong>{value}</strong>
                 <span>{label}</span>
               </div>
             ))}
@@ -440,29 +594,44 @@ function About() {
 
 const SKILL_GROUPS = [
   {
-    title: "Python ecosystem",
+    title: "Backend & APIs",
     description: "Async and relational Python backends with secure API design.",
-    items: ["Python", "FastAPI", "Django REST Framework", "Flask", "REST APIs", "JWT Authentication", "Async Programming", "React.js", "JavaScript (ES6+)", "PostgreSQL", "MySQL", "Firebase (Firestore & Auth)", "Docker", "GitHub Actions (CI/CD)", "Pytest", "Postman", "Render", "Vercel"],
+    items: ["Python", "FastAPI", "Django REST Framework", "Flask", "REST APIs", "Async Programming", "Streamlit", "Pytest", "Postman"],
   },
   {
-    title: "AI & machine learning",
-    description: "Deep learning, computer vision, LLM integrations and data tooling.",
-    items: ["TensorFlow", "Keras", "CNN", "Transfer Learning (VGG16)", "OpenCV", "Scikit-learn", "LangChain", "RAG", "Gemini API", "Groq API", "OpenRouter API", "Prompt Engineering", "Pandas", "NumPy", "Matplotlib", "Power BI", "Tableau", "EDA & Data Cleaning", "Streamlit", "Flutter"],
+    title: "Frontend & runtime",
+    description: "Responsive interfaces that talk to those APIs.",
+    items: ["React.js", "JavaScript (ES6+)", "Node.js", "HTML5", "CSS3", "Responsive Web Design", "Flutter"],
   },
   {
-    title: "Java (additional experience)",
-    description: "Spring Boot services, security and testing from full-stack projects.",
-    items: ["Core & Advanced Java", "Spring Boot", "Spring Security", "Spring Data JPA", "JDBC", "REST APIs", "JWT Authentication", "RBAC", "Maven", "JUnit", "OOP & DSA", "React.js", "PostgreSQL", "MySQL", "Schema Design & Indexing", "Docker", "Git", "Postman"],
+    title: "Databases & auth",
+    description: "Normalized schemas, deep SQL and secure sign-in.",
+    items: ["PostgreSQL", "MySQL", "Firebase (Firestore & Auth)", "Relational Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"],
+  },
+  {
+    title: "DevOps & cloud",
+    description: "Containerised builds and automated deployments.",
+    items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel"],
+  },
+  {
+    title: "LLM & machine learning",
+    description: "LLM integrations plus deep learning and data tooling.",
+    items: ["Gemini API", "Groq API", "OpenRouter API", "LangChain", "RAG", "Prompt Engineering", "TensorFlow", "Keras", "CNN", "OpenCV", "Scikit-learn", "Pandas", "NumPy", "Power BI", "Tableau"],
+  },
+  {
+    title: "Java (additional)",
+    description: "Spring Boot services from my full-stack projects.",
+    items: ["Core & Advanced Java", "Spring Boot", "Spring Security", "Spring Data JPA", "JDBC", "RBAC", "Maven", "JUnit", "OOP & DSA"],
   },
 ];
 
 function Skills() {
   return (
-    <section id="skills" className="sec sec-ink">
+    <section id="skills" className="sec">
       <div className="wrap">
         <Reveal>
           <p className="tag">Technical skills</p>
-          <h2 className="big">
+          <h2 className="title">
             Tools I use to
             <br />
             ship software.
@@ -470,13 +639,13 @@ function Skills() {
         </Reveal>
 
         <div className="skill-grid">
-          {SKILL_GROUPS.map((group, i) => (
-            <Reveal key={group.title} className={`skill-card tilt sk-${i}`}>
+          {SKILL_GROUPS.map((group) => (
+            <Reveal key={group.title} className="skill-card tilt">
               <h3>{group.title}</h3>
               <p>{group.description}</p>
               <div className="pills">
-                {group.items.map((s) => (
-                  <span key={s}>{s}</span>
+                {group.items.map((skill) => (
+                  <span key={skill}>{skill}</span>
                 ))}
               </div>
             </Reveal>
@@ -532,7 +701,7 @@ function Experience() {
       <div className="wrap">
         <Reveal>
           <p className="tag">Experience</p>
-          <h2 className="big">
+          <h2 className="title">
             Where I learned
             <br />
             to build.
@@ -540,21 +709,22 @@ function Experience() {
         </Reveal>
 
         <div className="exp-list">
-          {EXPERIENCES.map((x, i) => (
-            <Reveal key={`${x.company}-${x.date}`} className="exp-card" style={{ "--i": i }}>
+          {EXPERIENCES.map((experience) => (
+            <Reveal key={`${experience.company}-${experience.date}`} className="exp-card">
               <div className="exp-top">
                 <div>
-                  <span className="exp-type">{x.type}</span>
-                  <h3>{x.role}</h3>
-                  <p className="exp-company">{x.company}</p>
+                  <span className="exp-type">{experience.type}</span>
+                  <h3>{experience.role}</h3>
+                  <p className="exp-company">{experience.company}</p>
                 </div>
-                <span className="exp-date">{x.date}</span>
+                <span className="exp-date">{experience.date}</span>
               </div>
+
               <div className="exp-body">
-                <p className="exp-summary">{x.summary}</p>
+                <p className="exp-summary">{experience.summary}</p>
                 <ul>
-                  {x.points.map((p) => (
-                    <li key={p}>{p}</li>
+                  {experience.points.map((point) => (
+                    <li key={point}>{point}</li>
                   ))}
                 </ul>
               </div>
@@ -566,93 +736,102 @@ function Experience() {
   );
 }
 
-/* ---------- PROJECTS: 3D rotating ring ---------- */
+/* ---------- PROJECTS (same data as before; Python first, then AI/ML, then Java) ---------- */
 
 const PROJECTS = [
   {
     id: "gymsync",
     category: "python",
-    label: "Python full-stack",
+    label: "Python full-stack application",
     title: "GymSync",
-    image: first(gymSyncRaw),
+    image: GYMSYNC_IMAGE,
     tech: ["Python", "FastAPI", "JavaScript", "React + Vite", "PostgreSQL", "Docker", "JWT Authentication", "GitHub Actions", "Postman", "Pytest"],
-    note: "Containerised gym tracking application with an asynchronous FastAPI backend, PostgreSQL and a React.js frontend, deployed to Vercel and Render through a GitHub Actions CI/CD pipeline.",
-    live: "https://gymsync-app.onrender.com",
+    backendNote:
+      "Containerised gym tracking application with an asynchronous FastAPI backend, PostgreSQL and a React.js frontend, deployed to Vercel and Render through a GitHub Actions CI/CD pipeline.",
+    liveLinks: [{ label: "Live Demo", url: "https://gymsync-app.onrender.com" }],
   },
   {
     id: "resumeiq",
     category: "python",
-    label: "Python full-stack",
+    label: "Python full-stack application",
     title: "ResumeIQ",
-    image: first(resumeiqRaw),
+    image: RESUMEIQ_IMAGE,
     tech: ["Python", "Django", "Django REST Framework", "React.js", "MySQL", "JWT Authentication", "Gemini API", "Postman", "Docker"],
-    note: "AI resume analyzer that parses PDF resumes and scores them against job descriptions, built on a JWT-secured Django REST Framework backend with a React.js frontend.",
-    live: "https://resumeiq-wxje.onrender.com/app",
+    backendNote:
+      "AI resume analyzer that parses PDF resumes and scores them against job descriptions, built on a JWT-secured Django REST Framework backend with a React.js frontend.",
+    liveLinks: [{ label: "Live Demo", url: "https://resumeiq-wxje.onrender.com/app" }],
   },
   {
     id: "digitalanalyticsdashboard",
     category: "python",
-    label: "Python full-stack",
+    label: "Python full-stack application",
     title: "Digital Analytics Dashboard",
-    image: first(digitalAnalyticsRaw),
+    image: DIGITALANALYTICS_IMAGE,
     tech: ["Python", "Flask", "HTML", "CSS", "JavaScript", "Firebase", "Google Authentication", "Gemini API", "Postman", "Docker", "Pytest", "JWT Authentication"],
-    note: "Users upload CSV files that an automated pipeline cleans and turns into interactive charts, with an AI chatbot that answers questions about the uploaded data.",
-    live: "https://digital-dashboard1.onrender.com",
+    backendNote:
+      "Users upload CSV files that an automated pipeline cleans and turns into interactive charts, with an AI chatbot that answers questions about the uploaded data.",
+    liveLinks: [{ label: "Live Demo", url: "https://digital-dashboard1.onrender.com" }],
   },
   {
     id: "aiexamcompanion",
     category: "ai-ml",
     label: "AI / ML application",
     title: "AI Exam Companion",
-    image: first(aiExamRaw),
+    image: AIEXAM_IMAGE,
     tech: ["Python", "Flask", "HTML", "CSS", "JavaScript", "Firebase", "Google Authentication", "Groq API", "OpenRouter API", "Docker"],
-    note: "AI exam preparation chatbot with 10-stage mock tests and a real-time performance dashboard, built on a Flask backend with Firebase and Google authentication.",
-    live: "https://ai-exam-companion-ghzc.onrender.com",
+    backendNote:
+      "AI exam preparation chatbot with 10-stage mock tests and a real-time performance dashboard, built on a Flask backend with Firebase and Google authentication.",
+    liveLinks: [{ label: "Live Demo", url: "https://ai-exam-companion-ghzc.onrender.com" }],
   },
   {
     id: "lifedecisionassistant",
     category: "ai-ml",
     label: "AI / ML application",
     title: "Life Decision Assistant",
-    image: first(lifeDecisionRaw),
+    image: LIFEDECISION_IMAGE,
     tech: ["Python", "Flask", "HTML", "CSS", "JavaScript", "Firebase", "Google Authentication", "Gemini API", "Groq API", "OpenRouter API", "Flutter", "Docker"],
-    note: "Multi-LLM decision-support platform with a companion Flutter Android app, routing across the Groq, Gemini and OpenRouter APIs for comparisons, goal planning and risk scoring.",
-    live: "https://life-decision-assistant-63pu.onrender.com",
+    backendNote:
+      "Multi-LLM decision-support platform with a companion Flutter Android app, routing across the Groq, Gemini and OpenRouter APIs for comparisons, goal planning and risk scoring.",
+    liveLinks: [{ label: "Live Demo", url: "https://life-decision-assistant-63pu.onrender.com" }],
   },
   {
     id: "plantdiseasedetection",
     category: "ai-ml",
     label: "AI / ML application",
     title: "Plant Disease Detection",
-    image: first(plantDiseaseRaw),
+    image: PLANTDISEASE_IMAGE,
     tech: ["Python", "TensorFlow", "Keras", "CNN", "Streamlit", "Machine Learning", "Kaggle Dataset"],
-    note: "CNN-based plant leaf disease classifier trained on a 1.5 GB Kaggle dataset, reaching 90% validation accuracy, with a Streamlit interface for live predictions and PDF reports.",
-    live: "https://plant-disease-detection-hknuvzcullqcrg7mzcrtyv.streamlit.app/",
+    backendNote:
+      "CNN-based plant leaf disease classifier trained on a 1.5 GB Kaggle dataset, reaching 90% validation accuracy, with a Streamlit interface for live predictions and PDF reports.",
+    liveLinks: [{ label: "Live Demo", url: "https://plant-disease-detection-hknuvzcullqcrg7mzcrtyv.streamlit.app/" }],
   },
   {
     id: "banksphere",
     category: "java",
-    label: "Java full-stack",
+    label: "Java full-stack application",
     title: "BankSphere",
-    image: first(banksphereRaw),
+    image: BANKSPHERE_IMAGE,
     tech: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "React.js", "PostgreSQL", "REST APIs", "JWT Authentication", "RBAC", "Maven", "Docker", "Postman", "JUnit"],
-    note: "Online banking system built in Java/Spring Boot with JWT authentication, role-based access (user and admin), account and transaction management, and a React.js frontend served from the same Dockerized service.",
-    live: "https://online-banking-system-17od.onrender.com",
+    backendNote:
+      "Online banking system built in Java/Spring Boot with JWT authentication, role-based access (user and admin), account and transaction management, and a React.js frontend served from the same Dockerized service.",
+    liveLinks: [{ label: "Live Demo", url: "https://online-banking-system-17od.onrender.com" }],
   },
   {
     id: "shopsphere",
     category: "java",
-    label: "Java full-stack",
+    label: "Java full-stack application",
     title: "ShopSphere",
-    image: first(shopsphereRaw),
+    image: SHOPSPHERE_IMAGE,
     tech: ["Java", "Spring Boot", "Spring Data JPA", "React.js", "MySQL", "REST APIs", "RBAC", "JWT Authentication", "Maven", "Docker", "Postman", "JUnit"],
-    note: "Full-featured e-commerce platform built in Java/Spring Boot with product catalogs, cart and order workflows, role-based access control and a React.js storefront.",
-    live: "https://shopsphere-c109.onrender.com",
+    backendNote:
+      "Full-featured e-commerce platform built in Java/Spring Boot with product catalogs, cart and order workflows, role-based access control and a React.js storefront.",
+    liveLinks: [{ label: "Live Demo", url: "https://shopsphere-c109.onrender.com" }],
   },
 ];
 
-const openProject = (id) => {
-  window.location.hash = `#${id}`;
+const filterProjects = (projects, role) => (role === "all" ? projects : projects.filter((p) => p.category === role));
+const openProject = (projectId) => {
+  window.location.hash = `#${projectId}`;
 };
 
 function getInitialRole() {
@@ -662,136 +841,158 @@ function getInitialRole() {
     const stored = window.sessionStorage.getItem("activeRole");
     if (stored && isRoleHash(stored)) return stored;
   } catch {
-    /* ignore */
+    /* sessionStorage unavailable */
   }
   return "all";
 }
 
-function useCardWidth() {
-  const get = () => (window.innerWidth < 600 ? 230 : window.innerWidth < 900 ? 280 : 340);
-  const [w, setW] = useState(get);
-  useEffect(() => {
-    const onResize = () => setW(get());
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  return w;
-}
-
 function Projects() {
-  const [role, setRole] = useState(getInitialRole);
-  const [k, setK] = useState(0); // ring step
-  const cardWidth = useCardWidth();
+  const [activeRole, setActiveRole] = useState(getInitialRole);
 
   useEffect(() => {
-    const sync = () => {
-      const r = getHashRoute();
-      if (isRoleHash(r)) {
-        setRole(r);
-        setK(0);
-      }
+    const syncFromHash = () => {
+      const route = getHashRoute();
+      if (isRoleHash(route)) setActiveRole(route);
     };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
-  const selectRole = (id) => {
-    setRole(id);
-    setK(0);
+  const selectRole = (roleId) => {
+    setActiveRole(roleId);
     try {
-      window.sessionStorage.setItem("activeRole", id);
+      window.sessionStorage.setItem("activeRole", roleId);
     } catch {
       /* ignore */
     }
-    window.history.replaceState(null, "", id === "all" ? "#projects" : `#${id}`);
+    window.history.replaceState(null, "", roleId === "all" ? "#projects" : `#${roleId}`);
   };
 
-  const list = role === "all" ? PROJECTS : PROJECTS.filter((p) => p.category === role);
-  const n = list.length;
-  const step = 360 / n;
-  const radius = n > 1 ? Math.round(cardWidth / 2 / Math.tan(Math.PI / n)) + 24 : 0;
-  const activeIndex = ((k % n) + n) % n;
-  const project = list[activeIndex];
+  const visibleProjects = filterProjects(PROJECTS, activeRole);
+  const countLabel = String(visibleProjects.length).padStart(2, "0");
 
   return (
-    <section id="projects" className="sec sec-violet">
+    <section id="projects" className="sec">
       <div className="wrap">
         <Reveal>
           <p className="tag">Projects</p>
-          <h2 className="big">
+          <h2 className="title">
             Things I've built
             <br />
             and shipped.
           </h2>
           <p className="sec-intro">
-            Eight deployed applications led by Python full-stack work and AI/ML projects with CNNs and multi-LLM
-            integrations, plus two Java/Spring Boot systems. Spin the ring, then open any project.
+            Eight deployed applications led by Python full-stack work, plus AI/ML projects with CNNs and multi-LLM
+            integrations and two Java/Spring Boot systems, covering REST APIs, relational databases, authentication
+            and Dockerized deployments, end to end.
           </p>
         </Reveal>
 
         <div className="tabs" role="tablist" aria-label="Filter projects by role">
-          {ROLE_TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={t.id === role} className={`tab ${t.id === role ? "active" : ""}`} onClick={() => selectRole(t.id)}>
-              {t.label}
+          {ROLE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === activeRole}
+              className={`tab ${tab.id === activeRole ? "active" : ""}`}
+              onClick={() => selectRole(tab.id)}
+            >
+              {tab.label}
             </button>
           ))}
         </div>
 
-        <div className="ring-stage" style={{ "--cw": `${cardWidth}px` }}>
-          <div className="ring" style={{ transform: `translateZ(${-radius}px) rotateY(${-k * step}deg)` }}>
-            {list.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`ring-card ${i === activeIndex ? "is-active" : ""}`}
-                style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}
-                onClick={() => setK(k + (((i - activeIndex + n + n / 2) % n) - n / 2))}
-                aria-label={`Show ${p.title}`}
-              >
-                <div className="ring-img">
-                  {p.image ? <img src={p.image} alt={p.title} /> : <span>{p.title}</span>}
-                </div>
-                <div className="ring-meta">
-                  <small>{p.label}</small>
-                  <strong>{p.title}</strong>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
+        <div className="projects-list">
+          {visibleProjects.map((project, projectIndex) => {
+            const number = String(projectIndex + 1).padStart(2, "0");
+            const hasPage = hasRoute(project.id);
 
-        <div className="ring-ctrl">
-          <button type="button" onClick={() => setK(k - 1)} aria-label="Previous project">
-            ←
-          </button>
-          <span>
-            {String(activeIndex + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
-          </span>
-          <button type="button" onClick={() => setK(k + 1)} aria-label="Next project">
-            →
-          </button>
-        </div>
+            const visual = (
+              <>
+                {project.image ? (
+                  <img src={project.image} alt={project.title} />
+                ) : (
+                  <div className="project-placeholder">
+                    <span>{project.title}</span>
+                    <p>Live demo available</p>
+                  </div>
+                )}
+                <div className="project-shade" />
+                <div className="project-image-top">
+                  <span>{project.label}</span>
+                  <span>
+                    {number} / {countLabel}
+                  </span>
+                </div>
+                {hasPage && (
+                  <div className="project-view">
+                    <strong>↗</strong>
+                    View project
+                  </div>
+                )}
+              </>
+            );
 
-        <div className="proj-panel" key={project.id}>
-          <div>
-            <small>{project.label}</small>
-            <h3>{project.title}</h3>
-            <p>{project.note}</p>
-            <div className="proj-actions">
-              <button type="button" className="btn btn-primary" onClick={() => openProject(project.id)}>
-                Open project
-              </button>
-              <a className="btn btn-ghost" href={project.live} target="_blank" rel="noopener noreferrer">
-                Live demo ↗
-              </a>
-            </div>
-          </div>
-          <div className="pills pills-light">
-            {project.tech.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
+            return (
+              <Reveal key={project.id} className="project-card tilt">
+                {hasPage ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="project-visual"
+                    onClick={() => openProject(project.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openProject(project.id);
+                      }
+                    }}
+                    aria-label={`View ${project.title}`}
+                  >
+                    {visual}
+                  </div>
+                ) : (
+                  <div className="project-visual" style={{ cursor: "default" }}>
+                    {visual}
+                  </div>
+                )}
+
+                <div className="project-info">
+                  <div className="project-title-line">
+                    <h3>{project.title}</h3>
+                    <span>{number}</span>
+                  </div>
+
+                  <div className="pills">
+                    {project.tech.map((tech) => (
+                      <span key={tech}>{tech}</span>
+                    ))}
+                  </div>
+
+                  {project.liveLinks?.length > 0 && (
+                    <div className="project-live">
+                      <span className="live-dot">Live</span>
+                      {project.liveLinks.map((link) => (
+                        <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer">
+                          {link.label} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                  {project.backendNote && <p className="project-note">{project.backendNote}</p>}
+
+                  {hasPage && (
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => openProject(project.id)}>
+                      Open project ↗
+                    </button>
+                  )}
+                </div>
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -806,21 +1007,22 @@ function Education() {
       <div className="wrap">
         <Reveal>
           <p className="tag">Education</p>
-          <h2 className="big">
+          <h2 className="title">
             Where it
             <br />
             started.
           </h2>
         </Reveal>
 
-        <Reveal className="edu tilt">
+        <Reveal className="edu-card tilt">
           <div className="edu-year">2026</div>
           <div>
-            <small>B.E. — Computer Science &amp; Engineering</small>
+            <small>B.E. in Computer Science &amp; Engineering</small>
             <h3>ACS College of Engineering, Bengaluru</h3>
             <p>
-              Bachelor of Engineering in Computer Science &amp; Engineering (2023 – 2026). Preceded by a Diploma at PVP
-              Polytechnic, Bengaluru (2020 – 2023), completed with First Class with Distinction.
+              Bachelor of Engineering in Computer Science &amp; Engineering (2023 – 2026). Preceded by a Diploma in
+              Computer Science at PVP Polytechnic, Bengaluru (2020 – 2023), completed with First Class with
+              Distinction.
             </p>
             <div className="edu-foot">
               <span>
@@ -838,10 +1040,26 @@ function Education() {
 /* ---------- CERTIFICATIONS ---------- */
 
 const CERTIFICATIONS = [
-  { title: "Python Full Stack Software Development", issuer: "Qspiders Training Institute", description: "Structured training in full-stack Python development — from backend APIs to frontend integration." },
-  { title: "Python Programming & Cloud Computing Fundamentals", issuer: "Infosys Springboard (2025)", description: "Core Python scripting, object-oriented principles and cloud deployment models." },
-  { title: "Green Skills & Artificial Intelligence", issuer: "Skills4Future Program — Edunet Foundation, AICTE & Shell India (2026)", description: "Program covering Green Skills and Artificial Intelligence, with hands-on training in Python, Power BI, Tableau and Data Cleaning." },
-  { title: "AI & Data Science Internship Certificates", issuer: "Knowx Innovations (P) Ltd.", description: "Two internship certificates covering Python, SQL, machine learning, OpenCV, Keras, TensorFlow and deep learning." },
+  {
+    title: "Python Full Stack Software Development",
+    issuer: "Qspiders Training Institute",
+    description: "Structured training in full-stack Python development — from backend APIs to frontend integration.",
+  },
+  {
+    title: "Python Programming & Cloud Computing Fundamentals",
+    issuer: "Infosys Springboard (2025)",
+    description: "Core Python scripting, object-oriented principles and cloud deployment models.",
+  },
+  {
+    title: "Green Skills & Artificial Intelligence",
+    issuer: "Skills4Future Program — Edunet Foundation, AICTE & Shell India (2026)",
+    description: "Program covering Green Skills and Artificial Intelligence, with hands-on training in Python, Power BI, Tableau and Data Cleaning.",
+  },
+  {
+    title: "AI & Data Science Internship Certificates",
+    issuer: "Knowx Innovations (P) Ltd.",
+    description: "Two internship certificates covering Python, SQL, machine learning, OpenCV, Keras, TensorFlow and deep learning.",
+  },
 ];
 
 const INTERNSHIP_CERTIFICATES = [
@@ -852,30 +1070,32 @@ const INTERNSHIP_CERTIFICATES = [
 ];
 
 function Certifications() {
+  // Certificates whose image file is missing are skipped.
   const [failed, setFailed] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
-    INTERNSHIP_CERTIFICATES.forEach((c) => {
+    INTERNSHIP_CERTIFICATES.forEach((cert) => {
       const probe = new Image();
       probe.onerror = () => {
-        if (!cancelled) setFailed((prev) => (prev.includes(c.image) ? prev : [...prev, c.image]));
+        if (cancelled) return;
+        setFailed((previous) => (previous.includes(cert.image) ? previous : [...previous, cert.image]));
       };
-      probe.src = c.image;
+      probe.src = cert.image;
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const available = useMemo(() => INTERNSHIP_CERTIFICATES.filter((c) => !failed.includes(c.image)), [failed]);
+  const availableCertificates = useMemo(() => INTERNSHIP_CERTIFICATES.filter((cert) => !failed.includes(cert.image)), [failed]);
 
   return (
-    <section id="certifications" className="sec sec-ink">
+    <section id="certifications" className="sec">
       <div className="wrap">
         <Reveal>
           <p className="tag">Certifications</p>
-          <h2 className="big">
+          <h2 className="title">
             Proof of continuous
             <br />
             learning.
@@ -883,23 +1103,27 @@ function Certifications() {
         </Reveal>
 
         <div className="cert-grid">
-          {CERTIFICATIONS.map((c) => (
-            <Reveal key={c.title} className="cert tilt">
-              <h3>{c.title}</h3>
-              <strong>{c.issuer}</strong>
-              <p>{c.description}</p>
+          {CERTIFICATIONS.map((cert, index) => (
+            <Reveal key={cert.title} className="cert-card tilt">
+              <div className="cert-number">0{index + 1}</div>
+              <div>
+                <h3>{cert.title}</h3>
+                <strong>{cert.issuer}</strong>
+                <p>{cert.description}</p>
+              </div>
             </Reveal>
           ))}
         </div>
 
-        {available.length > 0 && (
+        {availableCertificates.length > 0 && (
           <>
-            <Reveal className="book-head">
+            <Reveal className="book-heading">
               <h3>Flip through my certificates</h3>
-              <p>Internship and Skills4Future certificates — use the arrows to turn the page.</p>
+              <p>My internship certificates and Skills4Future training certificate — click the arrows to turn the page.</p>
             </Reveal>
+
             <Reveal>
-              <CertificateBook certificates={available} />
+              <CertificateBook certificates={availableCertificates} />
             </Reveal>
           </>
         )}
@@ -908,68 +1132,78 @@ function Certifications() {
   );
 }
 
-const FLIP_MS = 620;
+/* ---------- CERTIFICATE BOOK ---------- */
+
+const FLIP_DURATION_MS = 620;
 
 function CertificateBook({ certificates }) {
   const [index, setIndex] = useState(0);
-  const [flip, setFlip] = useState(null);
-  const timer = useRef(null);
+  const [flip, setFlip] = useState(null); // { dir, to } while animating
+  const flipTimeoutRef = useRef(null);
 
   useEffect(() => {
-    certificates.forEach((c) => {
-      const img = new Image();
-      img.src = c.image;
+    certificates.forEach((cert) => {
+      const preload = new Image();
+      preload.src = cert.image;
     });
   }, [certificates]);
 
-  useEffect(() => () => timer.current && clearTimeout(timer.current), []);
+  useEffect(() => () => flipTimeoutRef.current && clearTimeout(flipTimeoutRef.current), []);
 
-  const safe = Math.min(index, certificates.length - 1);
+  const safeIndex = Math.min(index, certificates.length - 1);
 
-  const goTo = (target) => {
-    if (flip || target === safe || target < 0 || target >= certificates.length) return;
-    setFlip({ dir: target > safe ? "next" : "prev", to: target });
-    timer.current = setTimeout(() => {
+  const goToIndex = (target) => {
+    if (flip || target === safeIndex || target < 0 || target >= certificates.length) return;
+    setFlip({ dir: target > safeIndex ? "next" : "prev", to: target });
+    flipTimeoutRef.current = setTimeout(() => {
       setIndex(target);
       setFlip(null);
-      timer.current = null;
-    }, FLIP_MS);
+      flipTimeoutRef.current = null;
+    }, FLIP_DURATION_MS);
   };
 
-  const current = certificates[safe];
+  const current = certificates[safeIndex];
   const incoming = flip ? certificates[flip.to] : null;
 
   return (
     <div className="book-wrap">
       <div className="book">
-        <button type="button" className="book-arrow" onClick={() => goTo(safe - 1)} disabled={safe === 0 || Boolean(flip)} aria-label="Previous certificate">
+        <button type="button" className="book-arrow" onClick={() => goToIndex(safeIndex - 1)} disabled={safeIndex === 0 || Boolean(flip)} aria-label="Previous certificate">
           ‹
         </button>
 
         <div className="book-frame">
           {incoming && (
-            <div className="book-page book-under">
+            <div className="book-page book-page-under">
               <CertificatePage cert={incoming} />
             </div>
           )}
-          <div className={`book-page book-top ${flip?.dir === "next" ? "flip-next" : ""} ${flip?.dir === "prev" ? "flip-prev" : ""}`}>
+          <div className={`book-page book-page-top ${flip?.dir === "next" ? "flip-next" : ""} ${flip?.dir === "prev" ? "flip-prev" : ""}`}>
             <CertificatePage cert={current} />
           </div>
         </div>
 
-        <button type="button" className="book-arrow" onClick={() => goTo(safe + 1)} disabled={safe === certificates.length - 1 || Boolean(flip)} aria-label="Next certificate">
+        <button type="button" className="book-arrow" onClick={() => goToIndex(safeIndex + 1)} disabled={safeIndex === certificates.length - 1 || Boolean(flip)} aria-label="Next certificate">
           ›
         </button>
       </div>
 
-      <div className="book-foot">
-        <div className="dots" role="tablist" aria-label="Certificate pages">
-          {certificates.map((c, i) => (
-            <button key={c.title} type="button" role="tab" aria-selected={i === safe} className={i === safe ? "active" : ""} onClick={() => goTo(i)} aria-label={`Go to certificate ${i + 1}`} />
+      <div className="book-footer">
+        <div className="book-dots" role="tablist" aria-label="Certificate pages">
+          {certificates.map((cert, dotIndex) => (
+            <button
+              key={cert.title}
+              type="button"
+              role="tab"
+              aria-selected={dotIndex === safeIndex}
+              className={dotIndex === safeIndex ? "active" : ""}
+              onClick={() => goToIndex(dotIndex)}
+              aria-label={`Go to certificate ${dotIndex + 1}`}
+            />
           ))}
         </div>
         <p>
-          Page {safe + 1} of {certificates.length}
+          Page {safeIndex + 1} of {certificates.length}
         </p>
       </div>
     </div>
@@ -979,10 +1213,10 @@ function CertificateBook({ certificates }) {
 function CertificatePage({ cert }) {
   return (
     <div className="book-inner">
-      <div className="book-img">
+      <div className="book-image">
         <img src={cert.image} alt={cert.title} />
       </div>
-      <div className="book-cap">
+      <div className="book-caption">
         <h4>{cert.title}</h4>
         <p>{cert.subtitle}</p>
       </div>
@@ -990,17 +1224,17 @@ function CertificatePage({ cert }) {
   );
 }
 
-/* ---------- RESUMES (PDFs in public/resumes/) ---------- */
+/* ---------- RESUMES (PDFs in public/resumes/ with exactly these names) ---------- */
 
 const RESUMES = [
   {
     id: "python",
-    tab: "Python",
-    role: "Python Developer",
+    tab: "Python Full Stack",
+    role: "Python Full Stack Developer",
     headline: "FastAPI, Django REST, Flask and React.js",
     file: "/resumes/Rahul_S_Resume.pdf",
     summary: "End-to-end web applications from relational database design to cloud deployment, with JWT authentication, Docker, GitHub Actions CI/CD and LLM API integration.",
-    focus: ["FastAPI", "Django REST Framework", "Flask", "React.js", "PostgreSQL", "MySQL", "Docker", "CI/CD"],
+    focus: ["FastAPI", "Django REST Framework", "Flask", "React.js", "Node.js", "PostgreSQL", "MySQL", "Docker", "CI/CD"],
     projects: ["GymSync", "ResumeIQ", "Digital Analytics Dashboard"],
     target: "Python Developer, Backend Developer, Full Stack Developer",
   },
@@ -1030,15 +1264,15 @@ const RESUMES = [
 
 function Resumes() {
   const [activeId, setActiveId] = useState("python");
-  const [preview, setPreview] = useState(false);
-  const active = RESUMES.find((r) => r.id === activeId) ?? RESUMES[0];
+  const [showPreview, setShowPreview] = useState(false);
+  const active = RESUMES.find((resume) => resume.id === activeId) ?? RESUMES[0];
 
   return (
     <section id="resumes" className="sec">
       <div className="wrap">
         <Reveal>
           <p className="tag">Resumes</p>
-          <h2 className="big">
+          <h2 className="title">
             The right resume
             <br />
             for the right role.
@@ -1048,19 +1282,19 @@ function Resumes() {
 
         <Reveal className="resume-panel">
           <div className="tabs tabs-flush" role="tablist" aria-label="Resume roles">
-            {RESUMES.map((r) => (
+            {RESUMES.map((resume) => (
               <button
-                key={r.id}
+                key={resume.id}
                 type="button"
                 role="tab"
-                aria-selected={r.id === active.id}
-                className={`tab ${r.id === active.id ? "active" : ""}`}
+                aria-selected={resume.id === active.id}
+                className={`tab ${resume.id === active.id ? "active" : ""}`}
                 onClick={() => {
-                  setActiveId(r.id);
-                  setPreview(false);
+                  setActiveId(resume.id);
+                  setShowPreview(false);
                 }}
               >
-                {r.tab}
+                {resume.tab}
               </button>
             ))}
           </div>
@@ -1072,9 +1306,9 @@ function Resumes() {
 
             <div className="resume-block">
               <strong>Key skills</strong>
-              <div className="pills pills-light">
-                {active.focus.map((f) => (
-                  <span key={f}>{f}</span>
+              <div className="pills">
+                {active.focus.map((item) => (
+                  <span key={item}>{item}</span>
                 ))}
               </div>
             </div>
@@ -1082,8 +1316,8 @@ function Resumes() {
             <div className="resume-block">
               <strong>Featured projects</strong>
               <ul>
-                {active.projects.map((p) => (
-                  <li key={p}>{p}</li>
+                {active.projects.map((project) => (
+                  <li key={project}>{project}</li>
                 ))}
               </ul>
             </div>
@@ -1095,10 +1329,10 @@ function Resumes() {
 
             <div className="resume-actions">
               <a href={active.file} download className="btn btn-primary">
-                Download PDF
+                Download PDF ↓
               </a>
-              <button type="button" className="btn btn-ghost" onClick={() => setPreview((v) => !v)} aria-expanded={preview}>
-                {preview ? "Hide preview" : "Preview resume"}
+              <button type="button" className="btn btn-ghost" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>
+                {showPreview ? "Hide preview" : "Preview resume"}
               </button>
               <a href={active.file} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 Open in new tab ↗
@@ -1106,7 +1340,7 @@ function Resumes() {
             </div>
           </div>
 
-          {preview && (
+          {showPreview && (
             <div className="resume-preview">
               <iframe key={active.file} src={`${active.file}#view=FitH`} title={`${active.role} resume preview`} />
             </div>
@@ -1121,7 +1355,7 @@ function Resumes() {
 
 function Contact() {
   return (
-    <section id="contact" className="sec sec-orange contact">
+    <section id="contact" className="sec contact">
       <div className="wrap">
         <Reveal>
           <p className="tag">Contact</p>
@@ -1131,8 +1365,8 @@ function Contact() {
             something together.
           </h2>
           <p className="sec-intro">
-            Open to Python Developer and AI/ML Engineer roles, with Java full-stack experience as an added strength.
-            Whether it's a quick question or a project idea, my inbox is open.
+            Open to Python Full Stack Developer roles, with AI/ML and Java experience as added strengths. Whether it's
+            a quick question or a project idea, my inbox is open.
           </p>
 
           <a href="mailto:srinivasrahul838@gmail.com" className="contact-email">
@@ -1144,7 +1378,7 @@ function Contact() {
             <span>+91 73376 34886</span>
           </div>
 
-          <div className="social">
+          <div className="social-links">
             <a href="https://www.linkedin.com/in/rahul-s-6460b1238" target="_blank" rel="noopener noreferrer">
               LinkedIn
             </a>
@@ -1163,9 +1397,7 @@ function Contact() {
 function Footer() {
   return (
     <footer className="footer">
-      <div>
-        <b>R</b>ahul
-      </div>
+      <div>Rahul S</div>
       <p>Built with React.js</p>
       <span>© 2026 Rahul S. All rights reserved.</span>
     </footer>
