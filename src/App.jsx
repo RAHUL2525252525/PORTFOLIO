@@ -170,6 +170,39 @@ function PointerEffects() {
   return null;
 }
 
+/* Full-site looping video background (falls back to an animated aurora if the video is missing) */
+function SiteBackground() {
+  const [videoOn, setVideoOn] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
+  }, [videoOn]);
+
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <i className="aur aur-a" />
+      <i className="aur aur-b" />
+      <i className="aur aur-c" />
+      <video
+        ref={videoRef}
+        className={`site-video ${videoOn ? "on" : ""}`}
+        src="/videos/hero-bg.mp4"
+        poster="/videos/hero-poster.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onCanPlay={() => setVideoOn(true)}
+      />
+      <div className="site-veil" />
+      <i className="cursor-light" />
+    </div>
+  );
+}
+
 /* ---------- MAIN APP ---------- */
 
 export default function App() {
@@ -179,12 +212,7 @@ export default function App() {
 
   return (
     <div className="site">
-      <div className="backdrop" aria-hidden="true">
-        <i className="blob blob-a" />
-        <i className="blob blob-b" />
-        <i className="blob blob-c" />
-        <i className="cursor-light" />
-      </div>
+      <SiteBackground />
       <PointerEffects />
       <Dock />
       <main>
@@ -399,35 +427,8 @@ function Scene() {
 }
 
 function Hero() {
-  const [videoOn, setVideoOn] = useState(false);
-  const videoRef = useRef(null);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
-  }, [videoOn]);
-
   return (
     <section id="home" className="hero">
-      <div className="hero-bg" aria-hidden="true">
-        <i className="aur aur-a" />
-        <i className="aur aur-b" />
-        <i className="aur aur-c" />
-        <video
-          ref={videoRef}
-          className={`hero-video ${videoOn ? "on" : ""}`}
-          src="/videos/hero-bg.mp4"
-          poster="/videos/hero-poster.jpg"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          onCanPlay={() => setVideoOn(true)}
-        />
-        <div className="hero-veil" />
-      </div>
-
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <p className="hello">
