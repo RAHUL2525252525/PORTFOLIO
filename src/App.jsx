@@ -12,7 +12,6 @@ import PlantDiseaseDetection from "./projects/PlantDiseaseDetection";
 import { sortGlobImages } from "./projects/galleryUtils";
 
 import "./index.css";
-import "./portfolio-extra.css"; /* new 3D projects section + single-resume styles */
 
 /* ---------- PROJECT PREVIEW IMAGES ---------- */
 /* NOTE: folder names are case-sensitive on Linux hosts (Vercel/Render). */
