@@ -1050,25 +1050,65 @@ function Education() {
 
 /* ---------- CONTACT + FOOTER ---------- */
 
+const ICONS = {
+  mail: (<><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7.5 8 5.5 8-5.5" /></>),
+  phone: (<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />),
+  pin: (<><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></>),
+  linkedin: (<><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M8 10v7M8 7v.01M12 17v-7M12 13a3 3 0 0 1 6 0v4" /></>),
+  github: (<path d="M9 19c-4 1.2-4-2-6-2.5m12 4.5v-3.2a2.8 2.8 0 0 0-.8-2.2c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.7 11.7 0 0 0-6 0C6.5 2.8 5.5 3.1 5.5 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.8 5.7 5.5 6a2.8 2.8 0 0 0-.8 2.2V21" />),
+  arrow: (<path d="M7 17 17 7M9 7h8v8" />),
+};
+
+function Icon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+const CONTACT_LINKS = [
+  { icon: "mail", label: "Email", value: "srinivasrahul838@gmail.com", href: "mailto:srinivasrahul838@gmail.com", tone: "#5b4bff" },
+  { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", tone: "#3b82f6", external: true },
+  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", tone: "#1b1740", external: true },
+  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886", tone: "#14b894" },
+];
+
 function Contact() {
   return (
     <section id="contact" className="contact">
       <div className="wrap">
-        <Reveal className="contact-card tilt">
-          <h2>Have a Python project or role in mind?</h2>
-          <p>I'm open to Python developer and backend roles. Send a note and I'll reply quickly.</p>
-          <a href="mailto:srinivasrahul838@gmail.com" className="contact-mail">
-            srinivasrahul838@gmail.com
-          </a>
-          <div className="contact-row">
-            <span>+91 73376 34886</span>
-            <span>Bengaluru, Karnataka</span>
-            <a href="https://www.linkedin.com/in/rahul-s-6460b1238" target="_blank" rel="noopener noreferrer">
-              LinkedIn
-            </a>
-            <a href="https://github.com/RAHUL2525252525" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
+        <Reveal className="contact-card">
+          <div className="contact-copy">
+            <h2>Have a Python project or role in mind?</h2>
+            <p>I'm open to Python developer and backend roles. Send a note and I'll reply quickly.</p>
+            <span className="contact-where">
+              <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS.pin}</svg>
+              Bengaluru, Karnataka
+            </span>
+          </div>
+
+          <div className="contact-links">
+            {CONTACT_LINKS.map((c) => (
+              <a
+                key={c.label}
+                className="c-link"
+                href={c.href}
+                {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                style={{ "--tone": c.tone }}
+              >
+                <span className="c-ico">
+                  <Icon name={c.icon} />
+                </span>
+                <span className="c-text">
+                  <span>{c.label}</span>
+                  <strong>{c.value}</strong>
+                </span>
+                <span className="c-go">
+                  <Icon name="arrow" />
+                </span>
+              </a>
+            ))}
           </div>
         </Reveal>
       </div>
