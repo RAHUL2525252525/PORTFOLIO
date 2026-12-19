@@ -272,14 +272,23 @@ function Dock() {
 
 /* ---------- HERO ---------- */
 
-const ORBIT = ["FastAPI", "Django", "Flask", "React", "Docker", "Postgres"];
+const STACK = [
+  ["FastAPI", "#0f9d7e"],
+  ["Django", "#5b4bff"],
+  ["Flask", "#1b1740"],
+  ["React", "#3aa0ff"],
+  ["Docker", "#ff6b8b"],
+  ["Postgres", "#e8821c"],
+];
 
-const CODE_SNIPPET = `@router.get("/workouts")
-async def list_workouts(
-    user: User = Depends(current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    return await crud.workouts(db, user.id)`;
+const CODE = [
+  [["d", "@router"], ["p", "."], ["f", "get"], ["p", "("], ["s", '"/workouts"'], ["p", ")"]],
+  [["k", "async def "], ["f", "list_workouts"], ["p", "("]],
+  [["p", "    user: User = "], ["f", "Depends"], ["p", "(current_user),"]],
+  [["p", "    db: AsyncSession = "], ["f", "Depends"], ["p", "(get_db),"]],
+  [["p", "):"]],
+  [["k", "    return await "], ["p", "crud.workouts(db, user.id)"]],
+];
 
 const TYPED = [
   "FastAPI backends",
@@ -336,33 +345,54 @@ function Scene() {
   return (
     <div className="scene" ref={ref}>
       <div className="stage">
-        <div className="halo" aria-hidden="true" />
-        <div className="ring" aria-hidden="true" />
-
-        <div className="orbit" aria-hidden="true">
-          {ORBIT.map((label, i) => (
-            <span key={label} className="orbit-item" style={{ "--a": `${i * 60}deg` }}>
-              <b>{label}</b>
-            </span>
-          ))}
-        </div>
+        <div className="blobfill" aria-hidden="true" />
+        <div className="ring ring-a" aria-hidden="true" />
+        <div className="ring ring-b" aria-hidden="true" />
 
         <div className="avatar">
           <img src="/rahul-profile.jpg" alt="Rahul S" />
         </div>
 
-        <div className="code-card" aria-hidden="true">
-          <div className="code-dots">
-            <i />
-            <i />
-            <i />
-          </div>
-          <pre>{CODE_SNIPPET}</pre>
+        <div className="glass g-status">
+          <span className="pulse" />
+          Open to Python roles
         </div>
 
-        <div className="badge badge-1">8 apps live</div>
-        <div className="badge badge-2">90% CNN accuracy</div>
-        <div className="badge badge-3">JWT, Docker, CI/CD</div>
+        <div className="glass g-stack">
+          <span className="g-title">Daily stack</span>
+          <div className="g-pills">
+            {STACK.map(([label, color]) => (
+              <span key={label} style={{ "--c": color }}>
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="glass g-code" aria-hidden="true">
+          <div className="code-bar">
+            <i />
+            <i />
+            <i />
+            <span>workouts.py</span>
+          </div>
+          <pre>
+            {CODE.map((line, n) => (
+              <div key={n}>
+                {line.map(([cls, text], k) => (
+                  <span key={k} className={`t-${cls}`}>
+                    {text}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </pre>
+          <div className="code-foot">
+            <i />
+            200 OK
+            <span>42 ms</span>
+          </div>
+        </div>
       </div>
     </div>
   );
