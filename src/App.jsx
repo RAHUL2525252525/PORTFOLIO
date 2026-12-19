@@ -127,6 +127,18 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
   );
 }
 
+function useMedia(query) {
+  const [match, setMatch] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const h = () => setMatch(mq.matches);
+    h();
+    mq.addEventListener?.("change", h);
+    return () => mq.removeEventListener?.("change", h);
+  }, [query]);
+  return match;
+}
+
 /* Soft cursor light + 3D tilt for any element with class "tilt" */
 function PointerEffects() {
   useEffect(() => {
@@ -245,6 +257,7 @@ function Dock() {
             type="button"
             className={`dock-item ${active === id ? "on" : ""}`}
             onClick={() => go(id)}
+            aria-label={label}
             aria-current={active === id ? "true" : undefined}
           >
             <span className="dock-dot" />
@@ -259,16 +272,9 @@ function Dock() {
   );
 }
 
-/* ---------- HERO + 3D SCENE ---------- */
+/* ---------- HERO ---------- */
 
-const CUBE_FACES = [
-  ["front", "FastAPI"],
-  ["back", "Django"],
-  ["right", "Flask"],
-  ["left", "React"],
-  ["top", "Docker"],
-  ["bottom", "Postgres"],
-];
+const ORBIT = ["FastAPI", "Django", "Flask", "React", "Docker", "Postgres"];
 
 const CODE_SNIPPET = `@router.get("/workouts")
 async def list_workouts(
@@ -276,6 +282,44 @@ async def list_workouts(
     db: AsyncSession = Depends(get_db),
 ):
     return await crud.workouts(db, user.id)`;
+
+const TYPED = [
+  "FastAPI backends",
+  "Django REST APIs",
+  "React.js interfaces",
+  "Dockerised deployments",
+  "LLM-powered features",
+];
+
+function Typewriter() {
+  const [i, setI] = useState(0);
+  const [text, setText] = useState("");
+  const [del, setDel] = useState(false);
+
+  useEffect(() => {
+    const word = TYPED[i];
+    let t;
+    if (!del && text === word) {
+      t = setTimeout(() => setDel(true), 1500);
+    } else if (del && text === "") {
+      setDel(false);
+      setI((n) => (n + 1) % TYPED.length);
+    } else {
+      t = setTimeout(
+        () => setText(del ? word.slice(0, text.length - 1) : word.slice(0, text.length + 1)),
+        del ? 34 : 70
+      );
+    }
+    return () => clearTimeout(t);
+  }, [text, del, i]);
+
+  return (
+    <span className="typed">
+      {text}
+      <i className="caret" />
+    </span>
+  );
+}
 
 function Scene() {
   const ref = useRef(null);
@@ -294,20 +338,22 @@ function Scene() {
   return (
     <div className="scene" ref={ref}>
       <div className="stage">
-        <div className="floor" aria-hidden="true" />
-        <div className="cube" aria-hidden="true">
-          {CUBE_FACES.map(([cls, label]) => (
-            <span key={cls} className={`face ${cls}`}>
-              {label}
+        <div className="halo" aria-hidden="true" />
+        <div className="ring" aria-hidden="true" />
+
+        <div className="orbit" aria-hidden="true">
+          {ORBIT.map((label, i) => (
+            <span key={label} className="orbit-item" style={{ "--a": `${i * 60}deg` }}>
+              <b>{label}</b>
             </span>
           ))}
         </div>
 
-        <figure className="photo-card tilt">
+        <div className="avatar">
           <img src="/rahul-profile.jpg" alt="Rahul S" />
-        </figure>
+        </div>
 
-        <div className="code-card tilt" aria-hidden="true">
+        <div className="code-card" aria-hidden="true">
           <div className="code-dots">
             <i />
             <i />
@@ -342,10 +388,14 @@ function Hero() {
           <h1>
             Python backends,
             <br />
-            built and shipped
+            <span className="grad">built and shipped</span>
             <br />
             end to end.
           </h1>
+
+          <p className="hero-type">
+            I build <Typewriter />
+          </p>
 
           <p className="hero-lead">
             Python full stack developer who designs the database, writes the API with
@@ -362,6 +412,21 @@ function Hero() {
               Get my resume
             </a>
           </div>
+
+          <ul className="hero-stats">
+            <li>
+              <strong>8</strong>
+              <span>apps live</span>
+            </li>
+            <li>
+              <strong>3</strong>
+              <span>internships</span>
+            </li>
+            <li>
+              <strong>90%</strong>
+              <span>CNN accuracy</span>
+            </li>
+          </ul>
 
           <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
         </div>
@@ -829,45 +894,155 @@ const CERTIFICATE_IMAGES = [
   { title: "Green Skills & Generative AI Training", sub: "Skills4Future, Edunet Foundation, AICTE & Shell India", image: "/certificates/skills4future-genai.jpg" },
 ];
 
-function CertificateStrip() {
+/* Certificates as a book: tap or swipe to turn the pages.
+   Leaf 0 front = cover. Leaf j back = caption of certificate j. Leaf j front = certificate j - 1.
+   Last leaf back = end page. On phones the book shows one page at a time. */
+function CertificateBook() {
   const [failed, setFailed] = useState([]);
-  const ref = useRef(null);
-  const visible = CERTIFICATE_IMAGES.filter((c) => !failed.includes(c.image));
-  if (visible.length === 0) return null;
+  const [flipped, setFlipped] = useState(0);
+  const narrow = useMedia("(max-width: 700px)");
+  const swipe = useRef({ x: 0, swiped: false });
 
-  const scrollBy = (dir) => {
-    const el = ref.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  const certs = CERTIFICATE_IMAGES.filter((c) => !failed.includes(c.image));
+  const N = certs.length;
+  if (N === 0) return null;
+
+  const max = narrow ? N : N + 1;
+  const cur = Math.min(flipped, max);
+  const next = () => setFlipped((v) => Math.min(Math.min(v, max) + 1, max));
+  const prev = () => setFlipped((v) => Math.max(Math.min(v, max) - 1, 0));
+
+  const onDown = (e) => {
+    swipe.current = { x: e.clientX, swiped: false };
   };
+  const onUp = (e) => {
+    const dx = e.clientX - swipe.current.x;
+    if (Math.abs(dx) > 45) {
+      swipe.current.swiped = true;
+      if (dx < 0) next();
+      else prev();
+    }
+  };
+  const onKey = (e) => {
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft") prev();
+  };
+  const tap = (fn) => () => {
+    if (swipe.current.swiped) {
+      swipe.current.swiped = false;
+      return;
+    }
+    fn();
+  };
+
+  const status =
+    cur === 0 ? "Tap the cover to open" : cur <= N ? certs[cur - 1].title : "The end";
+  const isEnd = !narrow && cur === N + 1;
 
   return (
     <div className="certs">
       <div className="certs-head">
         <h3>Certificates</h3>
-        <div>
-          <button type="button" className="car-btn sm" onClick={() => scrollBy(-1)} aria-label="Scroll certificates left">
-            &#8592;
-          </button>
-          <button type="button" className="car-btn sm" onClick={() => scrollBy(1)} aria-label="Scroll certificates right">
-            &#8594;
-          </button>
+        <p>Turn the pages: tap, swipe or use the arrows.</p>
+      </div>
+
+      <div
+        className="book-wrap"
+        tabIndex={0}
+        onKeyDown={onKey}
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        aria-roledescription="book"
+        aria-label="Certificates book"
+      >
+        <div className={`book ${cur === 0 ? "is-closed" : ""} ${isEnd ? "is-end" : ""}`}>
+          {Array.from({ length: N + 1 }, (_, j) => {
+            const isFlipped = j < cur;
+            const frontCert = j > 0 ? certs[j - 1] : null;
+            const backCert = j < N ? certs[j] : null;
+            return (
+              <div
+                key={j}
+                className={`leaf ${isFlipped ? "flipped" : ""}`}
+                style={{ zIndex: isFlipped ? j + 1 : N + 2 - j }}
+              >
+                <div className="pg front" onClick={tap(() => j === cur && next())}>
+                  {frontCert ? (
+                    <>
+                      <div className="pg-img">
+                        <img
+                          src={frontCert.image}
+                          alt={frontCert.title}
+                          loading="lazy"
+                          draggable="false"
+                          onError={() => setFailed((f) => (f.includes(frontCert.image) ? f : [...f, frontCert.image]))}
+                        />
+                      </div>
+                      <div className="pg-foot">
+                        <span>{frontCert.title}</span>
+                        <span>
+                          {j} / {N}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="pg-cover">
+                      <span className="pg-logo">
+                        R<b>.</b>
+                      </span>
+                      <h4>Certificates</h4>
+                      <p>Rahul S</p>
+                      <small>{N} pages inside</small>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pg back" onClick={tap(() => j === cur - 1 && prev())}>
+                  {backCert ? (
+                    <div className="pg-cap">
+                      <span className="pg-num">
+                        Certificate {j + 1} of {N}
+                      </span>
+                      <h4>{backCert.title}</h4>
+                      <p>{backCert.sub}</p>
+                      <a
+                        href={backCert.image}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        Open full size
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="pg-cover pg-end">
+                      <span className="pg-logo">
+                        R<b>.</b>
+                      </span>
+                      <h4>The end</h4>
+                      <p>Thanks for reading.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-      <div className="cert-strip" ref={ref}>
-        {visible.map((c) => (
-          <figure key={c.image} className="cert-slide tilt">
-            <img
-              src={c.image}
-              alt={c.title}
-              loading="lazy"
-              onError={() => setFailed((f) => (f.includes(c.image) ? f : [...f, c.image]))}
-            />
-            <figcaption>
-              <strong>{c.title}</strong>
-              <span>{c.sub}</span>
-            </figcaption>
-          </figure>
-        ))}
+
+      <div className="book-controls">
+        <button type="button" className="car-btn" onClick={prev} disabled={cur === 0} aria-label="Previous page">
+          &#8592;
+        </button>
+        <div className="book-status">
+          <strong>{status}</strong>
+          <span>
+            Page {Math.min(cur, N)} of {N}
+          </span>
+        </div>
+        <button type="button" className="car-btn" onClick={next} disabled={cur >= max} aria-label="Next page">
+          &#8594;
+        </button>
       </div>
     </div>
   );
@@ -897,7 +1072,7 @@ function Education() {
           </Reveal>
         ))}
       </div>
-      <CertificateStrip />
+      <CertificateBook />
     </Section>
   );
 }
@@ -937,7 +1112,6 @@ const RESUMES = [
 
 function Resumes() {
   const [activeId, setActiveId] = useState("python");
-  const [preview, setPreview] = useState(false);
   const active = RESUMES.find((r) => r.id === activeId) ?? RESUMES[0];
 
   return (
@@ -951,10 +1125,7 @@ function Resumes() {
               role="tab"
               aria-selected={r.id === active.id}
               className={`filter ${r.id === active.id ? "on" : ""}`}
-              onClick={() => {
-                setActiveId(r.id);
-                setPreview(false);
-              }}
+              onClick={() => setActiveId(r.id)}
             >
               {r.tab}
             </button>
@@ -976,19 +1147,10 @@ function Resumes() {
           <a href={active.file} download className="btn btn-solid">
             Download PDF
           </a>
-          <button type="button" className="btn btn-ghost" onClick={() => setPreview((p) => !p)} aria-expanded={preview}>
-            {preview ? "Hide preview" : "Preview here"}
-          </button>
           <a href={active.file} target="_blank" rel="noopener noreferrer" className="btn btn-link">
             Open in new tab
           </a>
         </div>
-
-        {preview && (
-          <div className="resume-preview">
-            <iframe key={active.file} src={`${active.file}#view=FitH`} title={`${active.role} resume preview`} />
-          </div>
-        )}
       </Reveal>
     </Section>
   );
