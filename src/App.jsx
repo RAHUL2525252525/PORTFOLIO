@@ -489,44 +489,58 @@ function Hero() {
   };
 
   return (
-    <section className="hero">
-      <div className="hero-in">
-        <div className="hero-copy">
-          <p className="hero-badge">
-            <i /> Open to Python Full Stack roles · Bengaluru
-          </p>
-
-          <h1>Rahul S.</h1>
-
+    <section className="hero forge-hero">
+      <div className="hero-in forge-hero-in">
+        <div className="hero-copy forge-copy">
+          <p className="hero-badge"><i /> PYTHON FULL STACK DEVELOPER <span>· BENGALURU, INDIA</span></p>
+          <p className="forge-kicker">BUILDING THE LOGIC<br />BEHIND THE INTERFACE.</p>
+          <h1>Rahul<span className="hero-period">.</span><br /><em>S.</em></h1>
           <p className="hero-title">Python Full Stack Developer</p>
-          <p className="hero-stack">FastAPI · Django REST · Flask · React.js · PostgreSQL · Docker</p>
-
+          <p className="hero-stack">PYTHON / FASTAPI / DJANGO / FLASK / REACT</p>
           <p className="hero-desc">
-            I build end-to-end web applications, from relational database design to cloud deployment. Secure REST
-            APIs, responsive React.js frontends, JWT authentication, LLM API integration and automated CI/CD. Eight
-            of my projects are live right now.
+            I engineer end-to-end web applications — from clean Python APIs and relational data models
+            to responsive interfaces and cloud deployments. Practical backend thinking, complete products.
           </p>
-
           <div className="hero-actions">
-            <a href="#projects" className="btn btn-primary" onClick={goTo("#projects")}>
-              View projects
-            </a>
-            <a href="#resumes" className="btn btn-ghost" onClick={goTo("#resumes")}>
-              Download resume
-            </a>
+            <a href="#projects" className="btn btn-primary" onClick={goTo("#projects")}>Explore my work <span>↗</span></a>
+            <a href="#resumes" className="btn btn-ghost" onClick={goTo("#resumes")}>View resume</a>
+          </div>
+          <div className="forge-hero-foot">
+            <span><b>01</b> BACKEND FIRST</span>
+            <span><b>02</b> FULL STACK ALWAYS</span>
+            <span><b>03</b> BUILT TO SHIP</span>
           </div>
         </div>
 
-        <div className="hero-visual">
-          <StackScene />
-          <Terminal />
+        <div className="hero-visual forge-visual">
+          <div className="forge-orbit orbit-one" />
+          <div className="forge-orbit orbit-two" />
+          <div className="forge-core">
+            <div className="forge-core-top">PYTHON ENGINE <span>● ONLINE</span></div>
+            <div className="forge-python-mark">Py<span>.</span></div>
+            <div className="forge-core-bottom">REQUEST → LOGIC → RESPONSE</div>
+          </div>
+          <div className="forge-float forge-fastapi"><small>01 / API LAYER</small><strong>FastAPI</strong><span>Async · REST · Pydantic</span></div>
+          <div className="forge-float forge-django"><small>02 / APPLICATION</small><strong>Django</strong><span>Auth · ORM · DRF</span></div>
+          <div className="forge-float forge-database"><small>03 / DATA LAYER</small><strong>PostgreSQL</strong><span>Relations · Queries</span></div>
+          <div className="forge-float forge-react"><small>04 / INTERFACE</small><strong>React.js</strong><span>Components · UX</span></div>
+          <div className="terminal forge-terminal">
+            <div className="terminal-bar"><i /><i /><i /><span>api_server.py</span></div>
+            <pre>
+              <span className="code-muted"># starting application</span>
+              <span><b>app</b> = FastAPI()</span>
+              <span className="ok">@app.get(<em>"/api/work"</em>)</span>
+              <span><b>async def</b> get_work():</span>
+              <span>  <b>return</b> {"{ status: 'live' }"}</span>
+              <span className="code-success">✓ server running · 200 OK</span>
+              <span className="caret">$ <i /></span>
+            </pre>
+          </div>
+          <div className="forge-coordinate">12°58' N<br />77°35' E</div>
+          <div className="forge-visual-label">A SYSTEMS-MINDED<br />PYTHON DEVELOPER</div>
         </div>
       </div>
-
-      <div className="hero-scroll" aria-hidden="true">
-        <span>Scroll</span>
-        <i />
-      </div>
+      <div className="hero-scroll"><span>SCROLL TO EXPLORE</span><i /></div>
     </section>
   );
 }
