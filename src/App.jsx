@@ -195,7 +195,6 @@ export default function App() {
         <Experience />
         <Projects />
         <Education />
-        <Resumes />
         <Contact />
       </main>
       <Footer />
@@ -212,7 +211,6 @@ const NAV_ITEMS = [
   ["experience", "Experience"],
   ["projects", "Projects"],
   ["education", "Education"],
-  ["resumes", "Resume"],
   ["contact", "Contact"],
 ];
 
@@ -371,11 +369,6 @@ function Scene() {
 }
 
 function Hero() {
-  const go = (hash) => (e) => {
-    e.preventDefault();
-    window.location.hash = hash;
-  };
-
   return (
     <section id="home" className="hero">
       <div className="wrap hero-grid">
@@ -404,29 +397,7 @@ function Hero() {
             into real products.
           </p>
 
-          <div className="hero-actions">
-            <a href="#projects" className="btn btn-solid" onClick={go("#projects")}>
-              See my projects
-            </a>
-            <a href="#resumes" className="btn btn-ghost" onClick={go("#resumes")}>
-              Get my resume
-            </a>
-          </div>
 
-          <ul className="hero-stats">
-            <li>
-              <strong>8</strong>
-              <span>apps live</span>
-            </li>
-            <li>
-              <strong>3</strong>
-              <span>internships</span>
-            </li>
-            <li>
-              <strong>90%</strong>
-              <span>CNN accuracy</span>
-            </li>
-          </ul>
 
           <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
         </div>
@@ -1073,85 +1044,6 @@ function Education() {
         ))}
       </div>
       <CertificateBook />
-    </Section>
-  );
-}
-
-/* ---------- RESUMES ---------- */
-
-const RESUMES = [
-  {
-    id: "python",
-    tab: "Python",
-    role: "Python Full Stack Developer",
-    file: "/resumes/Rahul_S_Resume.pdf",
-    summary:
-      "FastAPI, Django REST Framework and Flask backends, React.js with TypeScript and Tailwind CSS, PostgreSQL, MySQL and Redis, Celery, Pytest, Docker and GitHub Actions CI/CD, with LLM API integration.",
-    skills: ["FastAPI", "Django REST", "Flask", "React.js", "TypeScript", "PostgreSQL", "Redis", "Docker"],
-    projects: ["GymSync", "ResumeIQ", "Digital Marketing Analytics Dashboard", "Plant Disease Detection"],
-  },
-  {
-    id: "aiml",
-    tab: "AI & ML",
-    role: "AI & Machine Learning Engineer",
-    file: "/resumes/Rahul_S_AI_ML.pdf",
-    summary: "CNN computer vision models and multi-LLM applications built with Python, TensorFlow, Keras and the Gemini, Groq and OpenRouter APIs.",
-    skills: ["TensorFlow", "Keras", "CNN and VGG16", "OpenCV", "LangChain", "RAG", "Flutter"],
-    projects: ["Plant Disease Detection", "Life Decision Assistant", "AI Exam Companion"],
-  },
-  {
-    id: "java",
-    tab: "Java",
-    role: "Java Full Stack Developer (additional)",
-    file: "/resumes/Rahul_S_Java.pdf",
-    summary: "Secure REST APIs and full-stack systems in Java with Spring Security, Spring Data JPA, role-based access control and CI/CD.",
-    skills: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "React.js", "PostgreSQL", "Maven"],
-    projects: ["BankSphere", "ShopSphere"],
-  },
-];
-
-function Resumes() {
-  const [activeId, setActiveId] = useState("python");
-  const active = RESUMES.find((r) => r.id === activeId) ?? RESUMES[0];
-
-  return (
-    <Section id="resumes" title="Resume" intro="The Python resume is my main one. Pick another if the role leans AI or Java.">
-      <Reveal className="resume-card">
-        <div className="filters" role="tablist" aria-label="Resume versions">
-          {RESUMES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              role="tab"
-              aria-selected={r.id === active.id}
-              className={`filter ${r.id === active.id ? "on" : ""}`}
-              onClick={() => setActiveId(r.id)}
-            >
-              {r.tab}
-            </button>
-          ))}
-        </div>
-
-        <h3>{active.role}</h3>
-        <p className="resume-summary">{active.summary}</p>
-        <div className="chips">
-          {active.skills.map((s) => (
-            <span key={s}>{s}</span>
-          ))}
-        </div>
-        <p className="resume-projects">
-          <strong>Featured projects:</strong> {active.projects.join(", ")}
-        </p>
-
-        <div className="detail-actions">
-          <a href={active.file} download className="btn btn-solid">
-            Download PDF
-          </a>
-          <a href={active.file} target="_blank" rel="noopener noreferrer" className="btn btn-link">
-            Open in new tab
-          </a>
-        </div>
-      </Reveal>
     </Section>
   );
 }
