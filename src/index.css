@@ -115,7 +115,6 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
    ========================================================= */
 
 .hero { position: relative; isolation: isolate; overflow: clip; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 70px 0 40px; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(55% 55% at 82% 34%, rgba(255, 107, 139, 0.2), transparent 70%), radial-gradient(45% 50% at 68% 78%, rgba(91, 75, 255, 0.18), transparent 70%), radial-gradient(38% 40% at 8% 8%, rgba(255, 200, 87, 0.22), transparent 70%); }
 .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: 30px; }
 .hero-copy { min-width: 0; }
 
@@ -176,6 +175,46 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
 .code-foot i { width: 8px; height: 8px; border-radius: 50%; background: #14b894; }
 .code-foot span { margin-left: auto; font-weight: 600; }
 @keyframes floaty { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+
+/* hero on a dark looping video (falls back to animated aurora if the video is missing) */
+.hero-bg { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: #0d0b26; }
+.aur { position: absolute; border-radius: 50%; filter: blur(90px); animation: drift 20s ease-in-out infinite alternate; }
+.aur-a { width: min(60vw, 760px); height: min(60vw, 760px); left: -10%; top: -20%; background: #6c5cff; opacity: 0.7; }
+.aur-b { width: min(50vw, 640px); height: min(50vw, 640px); right: -8%; top: 8%; background: #22d3c5; opacity: 0.4; animation-delay: -7s; }
+.aur-c { width: min(46vw, 600px); height: min(46vw, 600px); left: 34%; bottom: -30%; background: #ff6b8b; opacity: 0.38; animation-delay: -12s; }
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; }
+.hero-video.on { opacity: 1; }
+.hero-veil { position: absolute; inset: 0; background: radial-gradient(80% 70% at 28% 42%, rgba(13, 11, 38, 0.1), rgba(13, 11, 38, 0.62)), linear-gradient(180deg, rgba(13, 11, 38, 0.4), transparent 38%); }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; z-index: -1; background: linear-gradient(to bottom, transparent, var(--bg)); pointer-events: none; }
+
+.hero .hello { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); color: #ece9ff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.hero h1 { color: #fff; }
+.hero .grad { background: linear-gradient(100deg, #a99bff 0%, #5ee0d4 48%, #ff9bb5 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hero .hero-type { color: #dcd8ff; }
+.hero .typed { color: #5ee0d4; }
+.hero .caret { background: #ff9bb5; }
+.hero .hero-lead { color: rgba(236, 233, 255, 0.84); }
+.hero .hero-where { color: rgba(236, 233, 255, 0.62); }
+
+.hero .blobfill { opacity: 0.4; background: linear-gradient(135deg, #6c5cff, #22d3c5 60%, #ff6b8b); }
+.hero .ring { border-color: rgba(255, 255, 255, 0.28); }
+.hero .ring::after { background: #5ee0d4; box-shadow: 0 0 0 5px rgba(94, 224, 212, 0.2); }
+.hero .ring-b { border-color: rgba(255, 155, 181, 0.35); }
+.hero .ring-b::after { background: #ff9bb5; box-shadow: 0 0 0 5px rgba(255, 155, 181, 0.2); }
+.hero .avatar::before { background: conic-gradient(from 0deg, #6c5cff, #22d3c5, #ff6b8b, #ffc857, #6c5cff); box-shadow: 0 0 90px rgba(108, 92, 255, 0.55); }
+.hero .avatar img { border-color: #fff; }
+.hero .glass { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.hero .g-title { color: rgba(255, 255, 255, 0.65); }
+.hero .code-bar { background: rgba(0, 0, 0, 0.22); border-bottom-color: rgba(255, 255, 255, 0.12); }
+.hero .code-bar span { color: rgba(255, 255, 255, 0.55); }
+.hero .g-code pre { color: #dcd8ff; }
+.hero .t-k { color: #b0a4ff; }
+.hero .t-f { color: #ff9bb5; }
+.hero .t-s { color: #5ee0d4; }
+.hero .t-d { color: #ffc98a; }
+.hero .t-p { color: #dcd8ff; }
+.hero .code-foot { background: rgba(34, 211, 197, 0.14); color: #5ee0d4; }
+.hero .code-foot i { background: #22d3c5; }
 
 /* =========================================================
    TECH STRIP
