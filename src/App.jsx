@@ -139,65 +139,56 @@ function useMedia(query) {
   return match;
 }
 
-/* Soft cursor light + 3D tilt for any element with class "tilt" */
+/* Cursor glow + 3D tilt for any element with class "tilt" (skipped on touch and reduced motion) */
 function PointerEffects() {
   useEffect(() => {
     if (window.matchMedia("(hover: none)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let last = null;
+    let raf = 0;
     const root = document.documentElement;
 
     const move = (e) => {
-      root.style.setProperty("--cx", `${e.clientX}px`);
-      root.style.setProperty("--cy", `${e.clientY}px`);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        root.style.setProperty("--cx", `${e.clientX}px`);
+        root.style.setProperty("--cy", `${e.clientY}px`);
+        if (reduce) return;
 
-      const el = e.target.closest?.(".tilt");
-      if (last && last !== el) {
-        last.style.setProperty("--rx", "0deg");
-        last.style.setProperty("--ry", "0deg");
-      }
-      last = el;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.setProperty("--ry", `${(x * 10).toFixed(2)}deg`);
-      el.style.setProperty("--rx", `${(-y * 10).toFixed(2)}deg`);
+        const el = e.target.closest?.(".tilt");
+        if (last && last !== el) {
+          last.style.setProperty("--rx", "0deg");
+          last.style.setProperty("--ry", "0deg");
+        }
+        last = el;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        el.style.setProperty("--mx", `${((x + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty("--my", `${((y + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
+        el.style.setProperty("--rx", `${(-y * 9).toFixed(2)}deg`);
+      });
     };
 
     window.addEventListener("mousemove", move, { passive: true });
-    return () => window.removeEventListener("mousemove", move);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", move);
+    };
   }, []);
   return null;
 }
 
-/* Full-site looping video background (falls back to an animated aurora if the video is missing) */
+/* Obsidian backdrop: engineering grid, soft colour glows, cursor light */
 function SiteBackground() {
-  const [videoOn, setVideoOn] = useState(false);
-  const videoRef = useRef(null);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
-  }, [videoOn]);
-
   return (
     <div className="backdrop" aria-hidden="true">
-      <i className="aur aur-a" />
-      <i className="aur aur-b" />
-      <i className="aur aur-c" />
-      <video
-        ref={videoRef}
-        className={`site-video ${videoOn ? "on" : ""}`}
-        src="/videos/hero-bg.mp4"
-        poster="/videos/hero-poster.jpg"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        onCanPlay={() => setVideoOn(true)}
-      />
-      <div className="site-veil" />
+      <i className="glow glow-a" />
+      <i className="glow glow-b" />
+      <i className="glow glow-c" />
+      <i className="grid-lines" />
       <i className="cursor-light" />
     </div>
   );
@@ -215,6 +206,7 @@ export default function App() {
       <SiteBackground />
       <PointerEffects />
       <Dock />
+      <TopBar />
       <main>
         <Hero />
         <TechStrip />
@@ -230,7 +222,7 @@ export default function App() {
   );
 }
 
-/* ---------- SIDE DOCK ---------- */
+/* ---------- NAVIGATION (desktop dock + mobile top bar) ---------- */
 
 const NAV_ITEMS = [
   ["home", "Home"],
@@ -242,7 +234,7 @@ const NAV_ITEMS = [
   ["contact", "Contact"],
 ];
 
-function Dock() {
+function useActiveSection() {
   const [active, setActive] = useState("home");
   const [progress, setProgress] = useState(0);
 
@@ -266,14 +258,20 @@ function Dock() {
     };
   }, []);
 
-  const go = (id) => {
-    if (getHashRoute() === id) scrollToSection(id, true);
-    else window.location.hash = `#${id}`;
-  };
+  return { active, progress };
+}
+
+const goTo = (id) => {
+  if (getHashRoute() === id) scrollToSection(id, true);
+  else window.location.hash = `#${id}`;
+};
+
+function Dock() {
+  const { active, progress } = useActiveSection();
 
   return (
     <nav className="dock" aria-label="Main navigation">
-      <button type="button" className="dock-logo" onClick={() => go("home")} aria-label="Back to top">
+      <button type="button" className="dock-logo" onClick={() => goTo("home")} aria-label="Back to top">
         R<b>.</b>
       </button>
       <div className="dock-items">
@@ -282,7 +280,7 @@ function Dock() {
             key={id}
             type="button"
             className={`dock-item ${active === id ? "on" : ""}`}
-            onClick={() => go(id)}
+            onClick={() => goTo(id)}
             aria-label={label}
             aria-current={active === id ? "true" : undefined}
           >
@@ -298,15 +296,48 @@ function Dock() {
   );
 }
 
+function TopBar() {
+  const { active, progress } = useActiveSection();
+  const rowRef = useRef(null);
+
+  useEffect(() => {
+    const row = rowRef.current;
+    const on = row?.querySelector(".on");
+    if (row && on) row.scrollTo({ left: on.offsetLeft - 70, behavior: "smooth" });
+  }, [active]);
+
+  return (
+    <header className="topbar">
+      <button type="button" className="topbar-logo" onClick={() => goTo("home")} aria-label="Back to top">
+        R<b>.</b>
+      </button>
+      <nav className="topbar-links" ref={rowRef} aria-label="Main navigation">
+        {NAV_ITEMS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={active === id ? "on" : ""}
+            onClick={() => goTo(id)}
+            aria-current={active === id ? "true" : undefined}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <span className="topbar-progress" aria-hidden="true" style={{ width: `${progress}%` }} />
+    </header>
+  );
+}
+
 /* ---------- HERO ---------- */
 
 const STACK = [
-  ["FastAPI", "#14b894"],
-  ["Django", "#6c5cff"],
-  ["Flask", "#a06bff"],
-  ["React", "#29a9e8"],
-  ["Docker", "#ff6b8b"],
-  ["Postgres", "#f0902c"],
+  ["Python", "#facc15"],
+  ["FastAPI", "#14b8a6"],
+  ["Django", "#22c55e"],
+  ["React", "#38bdf8"],
+  ["Docker", "#3b82f6"],
+  ["PostgreSQL", "#818cf8"],
 ];
 
 const CODE = [
@@ -356,57 +387,47 @@ function Typewriter() {
   );
 }
 
+/* Tiltable terminal + architecture scene. Pointer position over the whole scene rotates the stage. */
 function Scene() {
   const ref = useRef(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia("(hover: none)").matches) return;
+    if (!el) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
     const move = (e) => {
-      el.style.setProperty("--mx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
-      el.style.setProperty("--my", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--px", (e.clientX / window.innerWidth - 0.5).toFixed(3));
+        el.style.setProperty("--py", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+      });
     };
     window.addEventListener("mousemove", move, { passive: true });
-    return () => window.removeEventListener("mousemove", move);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", move);
+    };
   }, []);
 
   return (
     <div className="scene" ref={ref}>
       <div className="stage">
-        <div className="blobfill" aria-hidden="true" />
-        <div className="ring ring-a" aria-hidden="true" />
-        <div className="ring ring-b" aria-hidden="true" />
+        <div className="orbit orbit-a" aria-hidden="true" />
+        <div className="orbit orbit-b" aria-hidden="true" />
 
-        <div className="avatar">
-          <img src="/rahul-profile.jpg" alt="Rahul S" />
-        </div>
-
-        <div className="glass g-status">
-          <span className="pulse" />
-          Open to Python roles
-        </div>
-
-        <div className="glass g-stack">
-          <span className="g-title">Daily stack</span>
-          <div className="g-pills">
-            {STACK.map(([label, color]) => (
-              <span key={label} style={{ "--c": color }}>
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="glass g-code" aria-hidden="true">
-          <div className="code-bar">
+        <div className="terminal">
+          <div className="term-bar">
             <i />
             <i />
             <i />
             <span>workouts.py</span>
           </div>
-          <pre>
+          <pre aria-hidden="true">
             {CODE.map((line, n) => (
               <div key={n}>
+                <em>{n + 1}</em>
                 {line.map(([cls, text], k) => (
                   <span key={k} className={`t-${cls}`}>
                     {text}
@@ -415,12 +436,41 @@ function Scene() {
               </div>
             ))}
           </pre>
-          <div className="code-foot">
-            <i />
-            200 OK
+          <div className="term-foot">
+            <span className="term-ok">
+              <i />
+              200 OK
+            </span>
             <span>42 ms</span>
+            <span>uvicorn</span>
           </div>
         </div>
+
+        <div className="arch" aria-hidden="true">
+          <span className="arch-node n-react">React</span>
+          <span className="arch-line" />
+          <span className="arch-node n-api">FastAPI</span>
+          <span className="arch-line" />
+          <span className="arch-node n-db">Postgres</span>
+          <span className="arch-node n-cache">Redis</span>
+        </div>
+
+        <div className="status-pill">
+          <img src="/rahul-profile.jpg" alt="Rahul S" />
+          <span>
+            <strong>Rahul S</strong>
+            <small>
+              <i className="pulse" />
+              Open to Python roles
+            </small>
+          </span>
+        </div>
+
+        {STACK.map(([label, color], k) => (
+          <span key={label} className={`badge3d b${k + 1}`} style={{ "--c": color }}>
+            {label}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -431,31 +481,33 @@ function Hero() {
     <section id="home" className="hero">
       <div className="wrap hero-grid">
         <div className="hero-copy">
-          <p className="hello">
+          <p className="role-badge">
             <span className="pulse" />
-            Hi, I'm Rahul S. Open to Python developer roles.
+            Python Full Stack Developer <b>·</b> <Typewriter />
           </p>
 
           <h1>
             Python backends,
             <br />
-            <span className="grad">built and shipped</span>
+            built and shipped
             <br />
             end to end.
           </h1>
 
-          <p className="hero-type">
-            I build <Typewriter />
-          </p>
-
           <p className="hero-lead">
-            Python full stack developer who designs the database, writes the API with
-            FastAPI, Django REST Framework or Flask, builds the React.js interface and
-            deploys it with Docker and GitHub Actions. I also wire LLM APIs and CNN models
-            into real products.
+            I design the database, write the API in FastAPI, Django REST Framework or Flask,
+            build the React.js interface and deploy it with Docker and GitHub Actions. I also
+            wire LLM APIs and CNN models into real products.
           </p>
 
-
+          <div className="hero-actions">
+            <a className="btn btn-solid" href="#python">
+              Explore Python Projects
+            </a>
+            <a className="btn btn-ghost" href="#contact">
+              Contact Me
+            </a>
+          </div>
 
           <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
         </div>
@@ -520,25 +572,33 @@ function About() {
             During my internship at MR. TECHLAB LLP (AppMind AI) I built and deployed ResumeIQ
             and the Digital Marketing Analytics Dashboard, integrated Groq and Gemini APIs, and
             packaged an Android APK. My B.E. major project, Plant Disease Detection, is a CNN
-            with 90% validation accuracy. I also have Java Spring Boot experience on the side.
+            with 90% validation accuracy.
           </p>
         </Reveal>
 
         <Reveal className="bento-card bento-num tilt">
-          <strong>8</strong>
-          <span>deployed applications</span>
+          <strong>8.00</strong>
+          <span>CGPA, B.E. CSE 2026</span>
         </Reveal>
-        <Reveal className="bento-card bento-num alt tilt">
+        <Reveal className="bento-card bento-num gold tilt">
           <strong>3</strong>
           <span>internships completed</span>
         </Reveal>
-        <Reveal className="bento-card bento-num mint tilt">
+        <Reveal className="bento-card bento-num indigo tilt">
           <strong>90%</strong>
           <span>CNN validation accuracy</span>
         </Reveal>
-        <Reveal className="bento-card bento-num tilt">
-          <strong>8.00</strong>
-          <span>CGPA in B.E. CSE</span>
+        <Reveal className="bento-card bento-wide tilt">
+          <strong>End-to-end Python cloud deployment</strong>
+          <span>Schema, API, React UI, Docker image, CI/CD and a live URL on Render or Vercel.</span>
+          <div className="pipe" aria-hidden="true">
+            <i>Schema</i>
+            <i>API</i>
+            <i>UI</i>
+            <i>Docker</i>
+            <i>CI/CD</i>
+            <i>Live</i>
+          </div>
         </Reveal>
       </div>
     </Section>
@@ -550,11 +610,11 @@ function About() {
 const SKILL_GROUPS = [
   { title: "Languages", note: "What I write every day.", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"], hot: true },
   { title: "Backend and testing", note: "APIs that are fast, async and tested.", items: ["FastAPI", "Django REST Framework", "Flask", "Streamlit", "RESTful APIs", "Celery", "Pytest"], hot: true },
-  { title: "Frontend", note: "Responsive React interfaces.", items: ["React.js", "Tailwind CSS", "Node.js", "Responsive Web Design"] },
+  { title: "AI and machine learning", note: "Models and LLM integrations.", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"], hot: true },
   { title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"] },
+  { title: "Frontend", note: "Responsive React interfaces.", items: ["React.js", "Tailwind CSS", "Node.js", "Responsive Web Design"] },
   { title: "DevOps and tools", note: "From commit to live deployment.", items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel", "Postman", "Android Studio (APK)"] },
-  { title: "AI and machine learning", note: "Models and LLM integrations.", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"] },
-  { title: "Java (additional)", note: "Spring Boot projects on the side.", items: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "Maven", "JUnit"] },
+  { title: "Java (secondary)", note: "Spring Boot projects on the side.", items: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "Maven", "JUnit"] },
 ];
 
 function Skills() {
@@ -634,7 +694,7 @@ function Experience() {
   );
 }
 
-/* ---------- PROJECTS (3D coverflow, one at a time) ---------- */
+/* ---------- PROJECTS (3D card deck, one at a time) ---------- */
 
 const PROJECTS = [
   {
@@ -795,7 +855,7 @@ function Projects() {
       id="projects"
       wide
       title="Projects"
-      intro="Eight deployed apps, Python full stack first. Swipe, drag or use the arrows to move to the next one."
+      intro="Six Python and AI apps first, with two Java builds on the side. Swipe, drag or use the arrows to move through the deck."
     >
       <div className="filters" role="tablist" aria-label="Filter projects">
         {ROLE_TABS.map((tab) => (
@@ -832,7 +892,7 @@ function Projects() {
             const abs = Math.abs(off);
             const style = {
               transform: `translate3d(${off * 64}%, 0, ${-abs * 170}px) rotateY(${-off * 30}deg) scale(${1 - abs * 0.06})`,
-              opacity: abs === 0 ? 1 : abs === 1 ? 0.55 : 0,
+              opacity: abs === 0 ? 1 : abs === 1 ? 0.5 : 0,
               zIndex: 10 - abs,
               pointerEvents: abs > 1 ? "none" : "auto",
             };
@@ -881,12 +941,12 @@ function Projects() {
           <div className="detail-actions">
             {active.live && (
               <a className="btn btn-solid" href={active.live} target="_blank" rel="noopener noreferrer">
-                Open live demo
+                Live Demo
               </a>
             )}
             {hasRoute(active.id) && (
               <button type="button" className="btn btn-ghost" onClick={() => openProject(active.id)}>
-                Read the case study
+                Case Study
               </button>
             )}
           </div>
@@ -1126,10 +1186,10 @@ function Icon({ name }) {
 }
 
 const CONTACT_LINKS = [
-  { icon: "mail", label: "Email", value: "srinivasrahul838@gmail.com", href: "mailto:srinivasrahul838@gmail.com", tone: "#5b4bff" },
+  { icon: "mail", label: "Email", value: "srinivasrahul838@gmail.com", href: "mailto:srinivasrahul838@gmail.com", tone: "#6366f1" },
   { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", tone: "#3b82f6", external: true },
-  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", tone: "#1b1740", external: true },
-  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886", tone: "#14b894" },
+  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", tone: "#8b8fb8", external: true },
+  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886", tone: "#facc15" },
 ];
 
 function Contact() {
