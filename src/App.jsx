@@ -248,6 +248,7 @@ export default function App() {
     <div className="site">
       <SiteBackground />
       <Nav />
+      <Spotlight />
       <main>
         <Hero />
         <About />
@@ -261,6 +262,78 @@ export default function App() {
       <Footer />
     </div>
   );
+}
+
+/* count-up number (starts when it scrolls into view) */
+function Counter({ text }) {
+  const m = /^([\d.]+)(.*)$/.exec(text);
+  const dec = m ? (m[1].split(".")[1] || "").length : 0;
+  const ref = useRef(null);
+  const [val, setVal] = useState(null);
+
+  useEffect(() => {
+    if (!m) return;
+    const end = parseFloat(m[1]);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || typeof IntersectionObserver === "undefined") {
+      setVal(end);
+      return;
+    }
+    setVal(0);
+    let raf = 0;
+    const run = () => {
+      const t0 = performance.now();
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / 1300);
+        setVal(end * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) {
+        io.disconnect();
+        run();
+      }
+    }, { threshold: 0.5 });
+    io.observe(ref.current);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [text]);
+
+  if (!m) return text;
+  return (
+    <span ref={ref}>
+      {(val === null ? parseFloat(m[1]) : val).toFixed(dec)}
+      {m[2]}
+    </span>
+  );
+}
+
+/* cursor spotlight inside any .card (only the hovered card is updated) */
+function Spotlight() {
+  useEffect(() => {
+    if (window.matchMedia("(hover: none)").matches) return;
+    let raf = 0;
+    const move = (e) => {
+      const el = e.target.closest?.(".card");
+      if (!el) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      });
+    };
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("pointermove", move);
+    };
+  }, []);
+  return null;
 }
 
 /* ---------- FLOATING TOP NAV ---------- */
@@ -344,7 +417,7 @@ const S = (name, file) => ({ name, file });
 
 const SKILL_GROUPS = [
   { c: "#fbbf24", title: "Languages", note: "What I write every day.", items: [S("Python", "python"), S("SQL", "sql"), S("JavaScript (ES6+)", "js"), S("TypeScript", "typescript"), S("HTML5", "html"), S("CSS3", "css")] },
-  { c: "#34d399", title: "Backend and testing", note: "APIs that are fast, async and tested.", items: [S("FastAPI", "fastapi"), S("Django REST Framework", "django"), S("Flask", "flask"), S("Streamlit", "streamlit"), S("RESTful APIs", "restfullapi"), S("Celery", "celery"), S("Pytest", "pytest")] },
+  { c: "#34d399", title: "Backend and testing", note: "APIs that are fast, async and tested.", items: [S("FastAPI", "fastapi"), S("Django REST Framework", "django"), S("Flask", "flask"), S("Streamlit", "streamlit"), S("RESTful APIs", "restfull api"), S("Celery", "celery"), S("Pytest", "pytest")] },
   { c: "#f472b6", title: "AI and machine learning", note: "Models and LLM integrations.", items: [S("TensorFlow", "tensorflow"), S("Keras", "keras"), S("CNN", "cnn"), S("VGG16", "vgg16"), S("OpenCV", "opencv"), S("Pandas", "pandas"), S("Gemini API", "geminiapi"), S("Groq API", "groqapi"), S("OpenRouter API", "openrouterapi")] },
   { c: "#22d3ee", title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: [S("PostgreSQL", "postgresql"), S("MySQL", "mysql"), S("Redis", "redis"), S("Firebase", "firebase"), S("Schema Design", "scheemadesign"), S("Deep SQL Querying", "deepsql"), S("JWT Authentication", "jwt"), S("Google OAuth", "googleauth")] },
   { c: "#60a5fa", title: "Frontend", note: "Responsive React interfaces.", items: [S("React.js", "react"), S("Tailwind CSS", "tailwind"), S("Node.js", "node"), S("Responsive Web Design", "responsive")] },
@@ -361,21 +434,29 @@ const MARQUEE = [
 function Logo({ file, name }) {
   const [bad, setBad] = useState(false);
   if (bad) return <b>{name.charAt(0)}</b>;
-  return <img src={`/skills/${file}.png`} alt="" loading="lazy" decoding="async" draggable="false" onError={() => setBad(true)} />;
+  return <img src={encodeURI(`/skills/${file}.png`)} alt="" loading="lazy" decoding="async" draggable="false" onError={() => setBad(true)} />;
 }
 
+const MARQUEE2 = [
+  S("Java", "java"), S("Spring Boot", "springboot"), S("Keras", "keras"), S("OpenCV", "opencv"), S("Node.js", "node"),
+  S("Tailwind CSS", "tailwind"), S("MySQL", "mysql"), S("Git", "git"), S("Vercel", "vercel"), S("Render", "render"),
+  S("Postman", "postman"), S("TypeScript", "typescript"), S("JWT", "jwt"), S("Streamlit", "streamlit"),
+];
+
 function Marquee() {
-  const row = [...MARQUEE, ...MARQUEE];
+  const rows = [[...MARQUEE, ...MARQUEE], [...MARQUEE2, ...MARQUEE2]];
   return (
     <div className="marquee" aria-hidden="true">
-      <div className="marquee-track">
-        {row.map((m, i) => (
-          <span key={i} className="mq">
-            <span className="mq-ico"><Logo file={m.file} name={m.name} /></span>
-            {m.name}
-          </span>
-        ))}
-      </div>
+      {rows.map((row, r) => (
+        <div key={r} className={`marquee-track ${r ? "rev" : ""}`}>
+          {row.map((m, i) => (
+            <span key={i} className="mq">
+              <span className="mq-ico"><Logo file={m.file} name={m.name} /></span>
+              {m.name}
+            </span>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -468,13 +549,14 @@ function Hero() {
           </div>
           <pre>
             {CODE.map((line, i) => (
-              <div key={i} className="ln">
+              <div key={i} className="ln" style={{ "--n": i }}>
                 {line.map(([c, t], j) => (
                   <span key={j} className={c}>{t}</span>
                 ))}
               </div>
             ))}
           </pre>
+          <div className="code-res"><b>200 OK</b> served from Redis cache</div>
           <div className="code-foot">
             <span style={{ "--c": "#34d399" }}>FastAPI</span>
             <span style={{ "--c": "#fb7185" }}>Redis cache</span>
@@ -530,7 +612,7 @@ function About() {
 
           {STATS.map((s, i) => (
             <Reveal key={s.label} className="card b-stat" style={{ "--c": ["#22d3ee", "#f472b6", "#fbbf24", "#34d399"][i] }}>
-              <strong>{s.big}</strong>
+              <strong><Counter text={s.big} /></strong>
               <em>{s.label}</em>
               <span>{s.text}</span>
             </Reveal>
@@ -572,8 +654,8 @@ function Skills() {
               </div>
               <p className="sk-note">{g.note}</p>
               <div className="sk-items">
-                {g.items.map((it) => (
-                  <span key={it.name} className="sk-chip">
+                {g.items.map((it, k) => (
+                  <span key={it.name} className="sk-chip" style={{ "--k": k }}>
                     <span className="sk-ico"><Logo file={it.file} name={it.name} /></span>
                     {it.name}
                   </span>
