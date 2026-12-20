@@ -234,37 +234,39 @@ export default function App() {
   if (ProjectPage) return <ProjectPage />;
 
   return (
-    <div className="site">
+    <div className="site editorial-shell">
       <div className="ambient-shell" aria-hidden="true">
         <div className="grid-lines" />
         <StarsCanvas />
       </div>
-      <TopBar />
-      <main>
-        <Hero />
-        <About />
-        <Skills />
-        <Security />
-        <Experience />
-        <Projects />
-        <Education />
-        <Contact />
-      </main>
-      <Footer />
+      <SideRail />
+      <div className="main-column">
+        <main>
+          <Hero />
+          <About />
+          <Skills />
+          <Security />
+          <Experience />
+          <Projects />
+          <Education />
+          <Contact />
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }
 
-/* ---------- TOP BAR ---------- */
+/* ---------- SIDE RAIL + MOBILE NAV ---------- */
 
 const NAV_ITEMS = [
-  ["home", "Home"],
-  ["about", "About"],
-  ["skills", "Skills"],
-  ["experience", "Experience"],
-  ["projects", "Projects"],
-  ["education", "Education"],
-  ["contact", "Contact"],
+  { id: "home", label: "HOME", icon: "⌂" },
+  { id: "about", label: "ABOUT", icon: "◉" },
+  { id: "projects", label: "WORK", icon: "◫" },
+  { id: "skills", label: "SKILLS", icon: "</>" },
+  { id: "experience", label: "EXP", icon: "◈" },
+  { id: "education", label: "EDU", icon: "✦" },
+  { id: "contact", label: "CONTACT", icon: "✉" },
 ];
 
 const goTo = (id) => {
@@ -272,7 +274,7 @@ const goTo = (id) => {
   else window.location.hash = `#${id}`;
 };
 
-function TopBar() {
+function SideRail() {
   const [active, setActive] = useState("home");
   const [progress, setProgress] = useState(0);
 
@@ -281,9 +283,9 @@ function TopBar() {
     const update = () => {
       raf = 0;
       let current = "home";
-      for (const [id] of NAV_ITEMS) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.36) current = id;
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.36) current = item.id;
       }
       setActive(current);
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -301,214 +303,146 @@ function TopBar() {
   }, []);
 
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <button type="button" className="brand" onClick={() => goTo("home")}>
-          <span className="brand-mark">R/S</span>
-          <span className="brand-sub">Rahul S</span>
+    <>
+      <aside className="siderail" aria-label="Primary Navigation">
+        <button type="button" className="rail-brand" onClick={() => goTo("home")}>
+          <span>R/S.</span>
         </button>
 
-        <nav className="topbar-nav" aria-label="Primary">
-          {NAV_ITEMS.map(([id, label]) => (
+        <nav className="rail-nav">
+          {NAV_ITEMS.map((item) => (
             <button
-              key={id}
+              key={item.id}
               type="button"
-              className={active === id ? "active" : ""}
-              onClick={() => goTo(id)}
+              className={active === item.id ? "active" : ""}
+              onClick={() => goTo(item.id)}
             >
-              {label}
+              <i aria-hidden="true">{item.icon}</i>
+              <span>{item.label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="topbar-right">
-          <span className="topbar-loc">Open to Roles · Bengaluru</span>
-          <a className="topbar-cta" href="#contact">Hire / Connect</a>
+        <div className="rail-bottom">
+          <a className="rail-cv" href="#contact">
+            <span>↓</span> RESUME / HIRE
+          </a>
+          <div className="rail-socials">
+            <a href="https://github.com/RAHUL2525252525" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GH</a>
+            <a href="https://www.linkedin.com/in/rahul-s-6460b1238" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">IN</a>
+            <a href="mailto:srinivasrahul838@gmail.com" aria-label="Email">@</a>
+          </div>
         </div>
-      </div>
-      <div className="topbar-track">
-        <i style={{ transform: `scaleX(${progress})` }} />
-      </div>
-    </header>
+      </aside>
+
+      <header className="mobile-topbar">
+        <button type="button" className="brand" onClick={() => goTo("home")}>
+          <span className="brand-mark">R/S</span>
+          <span className="brand-sub">Rahul S.</span>
+        </button>
+        <nav className="topbar-nav" aria-label="Mobile Primary">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={active === item.id ? "active" : ""}
+              onClick={() => goTo(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="topbar-track">
+          <i style={{ transform: `scaleX(${progress})` }} />
+        </div>
+      </header>
+    </>
   );
 }
 
-/* ---------- HERO (DESIGN 1: NEO-MINIMALIST DARK EDITORIAL) ---------- */
+/* ---------- HERO (EDITORIAL PORTRAIT SPLIT) ---------- */
 
-const ARCH_DETAILS = {
-  frontend: {
-    title: "React.js Frontend",
-    badge: "UI Layer",
-    desc: "Responsive SPAs with React.js, TypeScript, Tailwind CSS, and clean state management connected to REST APIs.",
-  },
-  api: {
-    title: "Async API Core",
-    badge: "Django · FastAPI · Flask",
-    desc: "High-throughput Python backends with JWT & Google OAuth, Celery queues, and automated Pytest verification.",
-  },
-  ai: {
-    title: "Applied AI & Vision",
-    badge: "LLM & CNN",
-    desc: "Production Gemini, Groq & OpenRouter LLM workflows alongside custom TensorFlow/Keras CNN models (90% accuracy).",
-  },
-  cache: {
-    title: "Redis Cache Layer",
-    badge: "1.4ms Read Path",
-    desc: "Sub-millisecond read-through caching placed in front of relational queries to keep endpoints snappy.",
-  },
-  db: {
-    title: "PostgreSQL & MySQL",
-    badge: "Normalized Data",
-    desc: "Indexed relational schemas built for transactional integrity, fast filtering, and reliable migrations.",
-  },
-};
-
-function ArchitectureDiagram() {
-  const [selected, setSelected] = useState("api");
-  const info = ARCH_DETAILS[selected];
-
-  return (
-    <aside className="arch-stage" aria-label="System Architecture Overview">
-      <div className="arch-grid-bg" aria-hidden="true" />
-
-      <div className="arch-header">
-        <span className="arch-live-dot" />
-        <span className="arch-label">SYSTEM ARCHITECTURE FLOW</span>
-        <span className="arch-chip">Docker · CI/CD</span>
-      </div>
-
-      <div className="arch-canvas">
-        {/* Top Row: Frontend -> API Core -> Applied AI */}
-        <div className="arch-row">
-          <button
-            type="button"
-            className={`arch-node ${selected === "frontend" ? "active" : ""}`}
-            onClick={() => setSelected("frontend")}
-          >
-            <div className="arch-icon cyan">⚛</div>
-            <strong>React.js Frontend</strong>
-            <small>TypeScript · Tailwind</small>
-          </button>
-
-          <div className="arch-connector" aria-hidden="true">
-            <span className="arch-edge-tag">REST / JSON</span>
-            <i />
-          </div>
-
-          <button
-            type="button"
-            className={`arch-node arch-node-core ${selected === "api" ? "active" : ""}`}
-            onClick={() => setSelected("api")}
-          >
-            <div className="arch-icon violet">⚡</div>
-            <strong>Python API Core</strong>
-            <small>Django · FastAPI · Flask</small>
-          </button>
-
-          <div className="arch-connector" aria-hidden="true">
-            <span className="arch-edge-tag">Async Jobs</span>
-            <i />
-          </div>
-
-          <button
-            type="button"
-            className={`arch-node ${selected === "ai" ? "active" : ""}`}
-            onClick={() => setSelected("ai")}
-          >
-            <div className="arch-icon emerald">✦</div>
-            <strong>Applied AI</strong>
-            <small>LLM · CNN (90% Acc)</small>
-          </button>
-        </div>
-
-        {/* Vertical Flow Connectors */}
-        <div className="arch-mid-links" aria-hidden="true">
-          <div className="v-line left"><span>+1.4ms</span></div>
-          <div className="v-line right"><span>SQL / ORM</span></div>
-        </div>
-
-        {/* Bottom Row: Redis Cache + Postgres/MySQL */}
-        <div className="arch-row arch-row-bottom">
-          <button
-            type="button"
-            className={`arch-node ${selected === "cache" ? "active" : ""}`}
-            onClick={() => setSelected("cache")}
-          >
-            <div className="arch-icon rose">◈</div>
-            <strong>Redis Cache</strong>
-            <small>Sub-2ms Reads</small>
-          </button>
-
-          <div className="arch-connector short" aria-hidden="true">
-            <i />
-          </div>
-
-          <button
-            type="button"
-            className={`arch-node ${selected === "db" ? "active" : ""}`}
-            onClick={() => setSelected("db")}
-          >
-            <div className="arch-icon indigo">⛁</div>
-            <strong>PostgreSQL / MySQL</strong>
-            <small>Normalized Schemas</small>
-          </button>
-        </div>
-      </div>
-
-      <div className="arch-info-card">
-        <div className="arch-info-top">
-          <strong>{info.title}</strong>
-          <span>{info.badge}</span>
-        </div>
-        <p>{info.desc}</p>
-      </div>
-    </aside>
-  );
-}
+const HERO_DOTS = [
+  { id: "home", label: "Hero" },
+  { id: "about", label: "About" },
+  { id: "skills", label: "Skills" },
+  { id: "projects", label: "Projects" },
+  { id: "contact", label: "Contact" },
+];
 
 function Hero() {
   return (
     <section id="home" className="hero">
       <HeroVideoStage />
-      <div className="wrap hero-layout">
+
+      <div className="hero-top-status">
+        <span className="avail-pill"><i className="dot" /> Available for work · Bengaluru</span>
+      </div>
+
+      <div className="wrap hero-editorial-layout">
         <div className="hero-left">
-          <div className="hero-eyebrow-row">
-            <span className="avail-pill"><i className="dot" /> Active &amp; Available for Roles</span>
-            <span className="eyebrow-tag">BENGALURU, INDIA</span>
+          <div className="hero-kicker">
+            <i aria-hidden="true" />
+            <span>PYTHON FULL-STACK DEVELOPER</span>
           </div>
 
-          <div className="hero-profile-card">
-            <div className="hero-avatar-ring">
-              <img src="/rahul-profile.jpg" alt="Rahul S" />
-            </div>
-            <div className="hero-profile-meta">
-              <div className="hero-name">Rahul S</div>
-              <div className="hero-role-line">B.E. CSE Graduate (2026) · 3× Internships</div>
-            </div>
-          </div>
-
-          <h1>
-            <em>Python Full-Stack Developer</em> with Django, FastAPI &amp; Flask.
+          <h1 className="hero-display-name">
+            RAHUL <em>S.</em>
           </h1>
 
-          <p className="hero-copy">
-            Specializing in high-performance async APIs, clean React.js interfaces, Dockerized deployments, and applied AI workflows (LLMs &amp; CNNs).
-          </p>
-
-          <div className="hero-proof-strip">
-            <div><strong>8.00</strong><span>CGPA (B.E. CSE)</span></div>
-            <div><strong>3×</strong><span>Internships</span></div>
-            <div><strong>90%</strong><span>CNN Accuracy</span></div>
-            <div><strong>8</strong><span>Live Builds</span></div>
+          <div className="hero-stack-line">
+            <span>Django</span>
+            <b>·</b>
+            <span>FastAPI</span>
+            <b>·</b>
+            <span>Flask</span>
+            <b>·</b>
+            <span>React.js</span>
+            <b>·</b>
+            <span>Docker</span>
+            <b>·</b>
+            <span>Applied AI</span>
           </div>
 
+          <p className="hero-copy">
+            I craft end-to-end <strong>Python full-stack</strong> systems, async REST APIs, and AI workflows (LLMs &amp; CNNs) that are built for scale and shipped clean.
+          </p>
+
           <div className="hero-btns">
-            <a className="btn-primary" href="#projects">Explore Live Builds</a>
-            <a className="btn-ghost" href="#about">Read About Me</a>
+            <a className="btn-primary" href="#projects">EXPLORE 8 LIVE BUILDS →</a>
+            <a className="btn-ghost" href="#contact">GET IN TOUCH</a>
           </div>
         </div>
 
-        <ArchitectureDiagram />
+        <div className="hero-portrait-col">
+          <div className="portrait-frame">
+            <span className="glow-dot dot-cyan" aria-hidden="true" />
+            <span className="glow-dot dot-violet" aria-hidden="true" />
+            <img src="/rahul-profile.jpg" alt="Rahul S portrait" />
+            <div className="portrait-badge">
+              <strong>3× Internships</strong>
+              <span>AppMind AI &amp; Knowx</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="hero-scroll-cue" aria-hidden="true">
+        <span>SCROLL</span>
+        <i>↓</i>
+      </div>
+
+      <div className="hero-step-dots" aria-label="Section indicators">
+        {HERO_DOTS.map((d, idx) => (
+          <button
+            key={d.id}
+            type="button"
+            className={idx === 0 ? "on" : ""}
+            title={d.label}
+            aria-label={d.label}
+            onClick={() => goTo(d.id)}
+          />
+        ))}
       </div>
     </section>
   );
@@ -532,7 +466,7 @@ function SectionTitle({ index, title, subtitle }) {
 
 const STATS = [
   { val: "8.00", unit: "CGPA", note: "B.E. CSE, ACS College of Engineering (2026)" },
-  { val: "3", unit: "Internships", note: "AppMind AI (Python Full Stack) + 2× Knowx AI" },
+  { val: "3×", unit: "Internships", note: "AppMind AI (Python Full Stack) + 2× Knowx AI" },
   { val: "90%", unit: "CNN Acc", note: "Plant Disease Detection on 1.5 GB leaf data" },
   { val: "8", unit: "Live Apps", note: "6 Python/AI + 2 Java Spring Boot builds" },
 ];
@@ -548,13 +482,13 @@ function About() {
         <div className="about-grid">
           <Reveal className="about-dossier">
             <p className="dossier-lead">
-              Computer Science graduate focused on Python full-stack engineering, AI integrations, and reliable deployments.
+              Python mind, <em>precise code</em> — Django, FastAPI &amp; Flask in production.
             </p>
             <p>
-              Day to day I pair FastAPI, Django REST Framework, and Flask with React.js, TypeScript, and Tailwind CSS—backed by PostgreSQL, MySQL, and Redis. APIs get JWT or Google OAuth protection, Pytest coverage, and automated releases to Render and Vercel.
+              Computer Science graduate (2026) focused on Python full-stack engineering, AI integrations, and reliable deployments. Day to day I pair FastAPI, Django REST Framework, and Flask with React.js, TypeScript, and Tailwind CSS—backed by PostgreSQL, MySQL, and Redis.
             </p>
             <p>
-              At MR. TECHLAB LLP (AppMind AI), I shipped ResumeIQ and the Digital Marketing Analytics Dashboard, wired Groq and Gemini APIs, and packaged an Android APK.
+              At MR. TECHLAB LLP (AppMind AI), I shipped ResumeIQ and the Digital Marketing Analytics Dashboard, wired Groq and Gemini LLM APIs, set up GitHub Actions CI/CD, and packaged Android APKs.
             </p>
             <div className="pipeline">
               {PIPELINE.map((step, i) => (
@@ -581,7 +515,7 @@ function About() {
   );
 }
 
-/* ---------- VIDEO 2: SKILLS MATRIX ---------- */
+/* ---------- VIDEO 2: SKILLS MATRIX (80%+ VISIBILITY) ---------- */
 
 const S = (name, file) => ({ name, file });
 
@@ -665,7 +599,7 @@ function Skills() {
   );
 }
 
-/* ---------- VIDEO 3: SECURITY & RELIABILITY BAND ---------- */
+/* ---------- VIDEO 3: SECURITY & RELIABILITY BAND (80%+ VISIBILITY) ---------- */
 
 const SECURITY_ITEMS = [
   { code: "AUTH-01", title: "JWT Sessions", text: "Token-protected endpoints on ResumeIQ's Django REST API." },
@@ -1091,8 +1025,8 @@ function Contact() {
 function Footer() {
   return (
     <footer className="footer">
-      <span>Rahul S</span>
-      <span>Neo-Minimalist Dark Editorial Edition</span>
+      <span>Rahul S.</span>
+      <span>Django · FastAPI · Flask Editorial</span>
       <span>© 2026 Rahul S</span>
     </footer>
   );
