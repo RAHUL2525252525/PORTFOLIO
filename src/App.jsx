@@ -51,13 +51,27 @@ const isRoleHash = (route) => ROLE_TABS.some((t) => t.id === route);
 
 const getHashRoute = () => window.location.hash.replace(/^#\/?/, "").toLowerCase();
 
+/* ---------- ALWAYS START FROM THE TOP ON FIRST LOAD ---------- */
+
+if (typeof window !== "undefined") {
+  // Stop the browser from restoring an old (middle-of-page) scroll position on reload
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
+  // Remove a leftover section hash (#projects, #python, #about ...) so it does not auto-scroll
+  const initialHash = getHashRoute();
+  if (initialHash && !hasRoute(initialHash)) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+}
+
 function scrollToSection(route, smooth = true) {
   if (!route || route === "home") {
-    window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+    window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "instant" });
     return;
   }
   const target = document.getElementById(isRoleHash(route) ? "projects" : route);
-  if (target) target.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  if (target) target.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "start" });
 }
 
 function useHashRoute() {
@@ -68,23 +82,32 @@ function useHashRoute() {
 
   useEffect(() => {
     let timer;
+
+    // Force the very first view to start at the top
+    const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    toTop();
+    const raf = requestAnimationFrame(toTop);
+    const topTimer = setTimeout(toTop, 120);
+    window.addEventListener("load", toTop, { once: true });
+
     const onChange = () => {
       const next = getHashRoute();
       clearTimeout(timer);
       if (hasRoute(next)) {
         setRoute(next);
-        window.scrollTo({ top: 0, behavior: "auto" });
+        window.scrollTo({ top: 0, behavior: "instant" });
         return;
       }
       setRoute("");
       timer = setTimeout(() => scrollToSection(next, true), 50);
     };
     window.addEventListener("hashchange", onChange);
-    const initial = getHashRoute();
-    if (initial && !hasRoute(initial)) timer = setTimeout(() => scrollToSection(initial, false), 70);
     return () => {
       window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("load", toTop);
+      cancelAnimationFrame(raf);
       clearTimeout(timer);
+      clearTimeout(topTimer);
     };
   }, []);
 
