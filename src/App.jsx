@@ -123,7 +123,7 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
   );
 }
 
-/* ---------- VIDEO 1: HERO AMBIENT + BLACKHOLE ---------- */
+/* ---------- LIGHTWEIGHT STARFIELD + HERO VIDEO STAGE ---------- */
 
 function StarsCanvas() {
   const ref = useRef(null);
@@ -377,13 +377,20 @@ function Hero() {
       <HeroVideoStage />
       <div className="wrap hero-layout">
         <div className="hero-left">
-          <div className="identity-pill">
+          <div className="identity-plate">
             <img src="/rahul-profile.jpg" alt="Rahul S" />
-            <div>
-              <strong>Rahul S</strong>
-              <span><i className="dot" /> Open to Python &amp; Full-Stack roles</span>
+            <div className="identity-text">
+              <div className="identity-top">
+                <strong>Rahul S</strong>
+                <span className="role-chip">Python &amp; Full-Stack</span>
+              </div>
+              <span className="avail-sub">
+                <i className="dot" /> Open to Python &amp; Full-Stack roles
+              </span>
             </div>
           </div>
+
+          <p className="eyebrow-tag">SYSTEM ARCHITECT · BANGALORE</p>
 
           <h1>
             End-to-end <em>Python</em> systems, shipped clean.
@@ -498,7 +505,7 @@ function About() {
   );
 }
 
-/* ---------- VIDEO 2: SKILLS MATRIX + VISIBLE VIDEO BACKDROP ---------- */
+/* ---------- VIDEO 2: SKILLS MATRIX ---------- */
 
 const S = (name, file) => ({ name, file });
 
