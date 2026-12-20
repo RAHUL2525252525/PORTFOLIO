@@ -321,7 +321,10 @@ function TopBar() {
           ))}
         </nav>
 
-        <a className="topbar-cta" href="#contact">Hire / Connect</a>
+        <div className="topbar-right">
+          <span className="topbar-loc">Open to Roles · Bengaluru</span>
+          <a className="topbar-cta" href="#contact">Hire / Connect</a>
+        </div>
       </div>
       <div className="topbar-track">
         <i style={{ transform: `scaleX(${progress})` }} />
@@ -330,188 +333,182 @@ function TopBar() {
   );
 }
 
-/* ---------- HERO ---------- */
+/* ---------- HERO (DESIGN 1: NEO-MINIMALIST DARK EDITORIAL) ---------- */
 
-const TYPED = ["FastAPI backends", "Django REST APIs", "React.js interfaces", "Dockerised stacks", "LLM workflows"];
+const ARCH_DETAILS = {
+  frontend: {
+    title: "React.js Frontend",
+    badge: "UI Layer",
+    desc: "Responsive SPAs with React.js, TypeScript, Tailwind CSS, and clean state management connected to REST APIs.",
+  },
+  api: {
+    title: "Async API Core",
+    badge: "Django · FastAPI · Flask",
+    desc: "High-throughput Python backends with JWT & Google OAuth, Celery queues, and automated Pytest verification.",
+  },
+  ai: {
+    title: "Applied AI & Vision",
+    badge: "LLM & CNN",
+    desc: "Production Gemini, Groq & OpenRouter LLM workflows alongside custom TensorFlow/Keras CNN models (90% accuracy).",
+  },
+  cache: {
+    title: "Redis Cache Layer",
+    badge: "1.4ms Read Path",
+    desc: "Sub-millisecond read-through caching placed in front of relational queries to keep endpoints snappy.",
+  },
+  db: {
+    title: "PostgreSQL & MySQL",
+    badge: "Normalized Data",
+    desc: "Indexed relational schemas built for transactional integrity, fast filtering, and reliable migrations.",
+  },
+};
 
-function Typewriter() {
-  const [i, setI] = useState(0);
-  const [text, setText] = useState("");
-  const [del, setDel] = useState(false);
-
-  useEffect(() => {
-    const word = TYPED[i];
-    const t = setTimeout(() => {
-      if (!del && text === word) setDel(true);
-      else if (del && text === "") {
-        setDel(false);
-        setI((n) => (n + 1) % TYPED.length);
-      } else {
-        setText(del ? word.slice(0, -1) : word.slice(0, text.length + 1));
-      }
-    }, !del && text === word ? 1400 : del ? 32 : 68);
-    return () => clearTimeout(t);
-  }, [text, del, i]);
+function ArchitectureDiagram() {
+  const [selected, setSelected] = useState("api");
+  const info = ARCH_DETAILS[selected];
 
   return (
-    <span className="typed">
-      {text}
-      <i className="caret" />
-    </span>
+    <aside className="arch-stage" aria-label="System Architecture Overview">
+      <div className="arch-grid-bg" aria-hidden="true" />
+
+      <div className="arch-header">
+        <span className="arch-live-dot" />
+        <span className="arch-label">SYSTEM ARCHITECTURE FLOW</span>
+        <span className="arch-chip">Docker · CI/CD</span>
+      </div>
+
+      <div className="arch-canvas">
+        {/* Top Row: Frontend -> API Core -> Applied AI */}
+        <div className="arch-row">
+          <button
+            type="button"
+            className={`arch-node ${selected === "frontend" ? "active" : ""}`}
+            onClick={() => setSelected("frontend")}
+          >
+            <div className="arch-icon cyan">⚛</div>
+            <strong>React.js Frontend</strong>
+            <small>TypeScript · Tailwind</small>
+          </button>
+
+          <div className="arch-connector" aria-hidden="true">
+            <span className="arch-edge-tag">REST / JSON</span>
+            <i />
+          </div>
+
+          <button
+            type="button"
+            className={`arch-node arch-node-core ${selected === "api" ? "active" : ""}`}
+            onClick={() => setSelected("api")}
+          >
+            <div className="arch-icon violet">⚡</div>
+            <strong>Python API Core</strong>
+            <small>Django · FastAPI · Flask</small>
+          </button>
+
+          <div className="arch-connector" aria-hidden="true">
+            <span className="arch-edge-tag">Async Jobs</span>
+            <i />
+          </div>
+
+          <button
+            type="button"
+            className={`arch-node ${selected === "ai" ? "active" : ""}`}
+            onClick={() => setSelected("ai")}
+          >
+            <div className="arch-icon emerald">✦</div>
+            <strong>Applied AI</strong>
+            <small>LLM · CNN (90% Acc)</small>
+          </button>
+        </div>
+
+        {/* Vertical Flow Connectors */}
+        <div className="arch-mid-links" aria-hidden="true">
+          <div className="v-line left"><span>+1.4ms</span></div>
+          <div className="v-line right"><span>SQL / ORM</span></div>
+        </div>
+
+        {/* Bottom Row: Redis Cache + Postgres/MySQL */}
+        <div className="arch-row arch-row-bottom">
+          <button
+            type="button"
+            className={`arch-node ${selected === "cache" ? "active" : ""}`}
+            onClick={() => setSelected("cache")}
+          >
+            <div className="arch-icon rose">◈</div>
+            <strong>Redis Cache</strong>
+            <small>Sub-2ms Reads</small>
+          </button>
+
+          <div className="arch-connector short" aria-hidden="true">
+            <i />
+          </div>
+
+          <button
+            type="button"
+            className={`arch-node ${selected === "db" ? "active" : ""}`}
+            onClick={() => setSelected("db")}
+          >
+            <div className="arch-icon indigo">⛁</div>
+            <strong>PostgreSQL / MySQL</strong>
+            <small>Normalized Schemas</small>
+          </button>
+        </div>
+      </div>
+
+      <div className="arch-info-card">
+        <div className="arch-info-top">
+          <strong>{info.title}</strong>
+          <span>{info.badge}</span>
+        </div>
+        <p>{info.desc}</p>
+      </div>
+    </aside>
   );
 }
 
-const HERO_TABS = [
-  {
-    id: "cache",
-    file: "gymsync/routes.py",
-    badge: "200 OK · 1.4ms Redis",
-    metrics: [
-      ["FastAPI", "Async API"],
-      ["Redis", "Cache Layer"],
-      ["Postgres", "Normalized"],
-    ],
-    lines: [
-      "@router.get('/workouts/{member_id}')",
-      "async def list_workouts(member_id: int):",
-      "    cached = await redis.get(key)",
-      "    if cached: return json.loads(cached)",
-      "    rows = await db.fetch_workouts(member_id)",
-      "    await redis.set(key, json.dumps(rows), ex=60)",
-      "    return rows",
-    ],
-  },
-  {
-    id: "auth",
-    file: "resumeiq/auth_jwt.py",
-    badge: "JWT + RBAC",
-    metrics: [
-      ["DRF", "Token Auth"],
-      ["Celery", "PDF Queue"],
-      ["MySQL", "Indexed"],
-    ],
-    lines: [
-      "class CandidateMatchView(APIView):",
-      "    permission_classes = [IsAuthenticated]",
-      "    def post(self, request):",
-      "        job = parse_resume_task.delay(request.data['file_id'])",
-      "        return Response({'task_id': job.id}, status=202)",
-    ],
-  },
-  {
-    id: "ops",
-    file: ".github/workflows/ship.yml",
-    badge: "CI Green · Docker",
-    metrics: [
-      ["Pytest", "Unit Gate"],
-      ["Docker", "Multi-Stage"],
-      ["Render", "Zero-Downtime"],
-    ],
-    lines: [
-      "jobs:",
-      "  ship:",
-      "    runs-on: ubuntu-latest",
-      "    steps:",
-      "      - run: pytest -q && docker build -t app:latest .",
-    ],
-  },
-];
-
 function Hero() {
-  const [tabId, setTabId] = useState("cache");
-  const [copied, setCopied] = useState(false);
-  const activeTab = HERO_TABS.find((t) => t.id === tabId) || HERO_TABS[0];
-
-  const copySnippet = async () => {
-    try {
-      await navigator.clipboard.writeText(activeTab.lines.join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1400);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   return (
     <section id="home" className="hero">
       <HeroVideoStage />
       <div className="wrap hero-layout">
         <div className="hero-left">
           <div className="hero-eyebrow-row">
-            <span className="eyebrow-tag">BENGALURU · PYTHON FULL-STACK &amp; AI</span>
-            <span className="avail-pill"><i className="dot" /> Open to roles</span>
+            <span className="avail-pill"><i className="dot" /> Active &amp; Available for Roles</span>
+            <span className="eyebrow-tag">BENGALURU, INDIA</span>
           </div>
 
-          <div className="hero-author-line">
-            <img src="/rahul-profile.jpg" alt="Rahul S" />
-            <div>
+          <div className="hero-profile-card">
+            <div className="hero-avatar-ring">
+              <img src="/rahul-profile.jpg" alt="Rahul S" />
+            </div>
+            <div className="hero-profile-meta">
               <div className="hero-name">Rahul S</div>
-              <div className="hero-role-line">Backend · React.js · Docker · LLM &amp; CNN</div>
+              <div className="hero-role-line">B.E. CSE Graduate (2026) · 3× Internships</div>
             </div>
           </div>
 
           <h1>
-            End-to-end <em>Python</em> systems, shipped clean.
+            <em>Python Full-Stack Developer</em> with Django, FastAPI &amp; Flask.
           </h1>
 
-          <p className="hero-sub">
-            Building <Typewriter />
-          </p>
-
           <p className="hero-copy">
-            Relational schemas, async APIs in FastAPI, Django REST &amp; Flask, React.js interfaces, CI/CD pipelines, and applied AI workflows.
+            Specializing in high-performance async APIs, clean React.js interfaces, Dockerized deployments, and applied AI workflows (LLMs &amp; CNNs).
           </p>
-
-          <div className="hero-btns">
-            <a className="btn-primary" href="#projects">Explore 8 Live Builds</a>
-            <a className="btn-ghost" href="#skills">Skill Matrix</a>
-          </div>
 
           <div className="hero-proof-strip">
-            <div><strong>2026</strong><span>B.E. CSE</span></div>
-            <div><strong>8.00</strong><span>CGPA</span></div>
+            <div><strong>8.00</strong><span>CGPA (B.E. CSE)</span></div>
             <div><strong>3×</strong><span>Internships</span></div>
-            <div><strong>90%</strong><span>CNN Acc</span></div>
+            <div><strong>90%</strong><span>CNN Accuracy</span></div>
+            <div><strong>8</strong><span>Live Builds</span></div>
+          </div>
+
+          <div className="hero-btns">
+            <a className="btn-primary" href="#projects">Explore Live Builds</a>
+            <a className="btn-ghost" href="#about">Read About Me</a>
           </div>
         </div>
 
-        <aside className="terminal-panel hero-deck" aria-label="Interactive architecture proof">
-          <div className="deck-tabs" role="tablist">
-            {HERO_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={t.id === activeTab.id}
-                className={t.id === activeTab.id ? "on" : ""}
-                onClick={() => setTabId(t.id)}
-              >
-                {t.file.split("/").pop()}
-              </button>
-            ))}
-            <button type="button" className="deck-copy" onClick={copySnippet}>
-              {copied ? "Copied ✓" : "Copy"}
-            </button>
-          </div>
-
-          <div className="terminal-head">
-            <span className="dots"><i /><i /><i /></span>
-            <code>{activeTab.file}</code>
-            <span className="status-tag">{activeTab.badge}</span>
-          </div>
-
-          <pre className="terminal-body">
-            {activeTab.lines.map((line, idx) => (
-              <div key={idx}><span>{String(idx + 1).padStart(2, "0")}</span>{line}</div>
-            ))}
-          </pre>
-
-          <div className="terminal-metrics">
-            {activeTab.metrics.map(([top, sub]) => (
-              <div key={top}><strong>{top}</strong><small>{sub}</small></div>
-            ))}
-          </div>
-        </aside>
+        <ArchitectureDiagram />
       </div>
     </section>
   );
@@ -1095,7 +1092,7 @@ function Footer() {
   return (
     <footer className="footer">
       <span>Rahul S</span>
-      <span>Midnight Indigo &amp; Violet Edition</span>
+      <span>Neo-Minimalist Dark Editorial Edition</span>
       <span>© 2026 Rahul S</span>
     </footer>
   );
