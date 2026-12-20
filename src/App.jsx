@@ -12,8 +12,7 @@ import PlantDiseaseDetection from "./projects/PlantDiseaseDetection";
 import { sortGlobImages } from "./projects/galleryUtils";
 
 import "./index.css";
-import "./space.css";
-import { StarsCanvas, BlackHoleVideo, Security } from "./Space";
+
 /* ---------- PROJECT PREVIEW IMAGES (folder names are case-sensitive on Linux hosts) ---------- */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
@@ -182,7 +181,132 @@ function PointerEffects() {
   return null;
 }
 
-/* Full-site looping video background. If /videos/hero-bg.mp4 is missing, the animated lagoon mesh shows instead. */
+/* ---------- SPACE THEME: starfield, black hole, security section ---------- */
+
+/* Rotating 3D starfield on a canvas (no extra libraries needed) */
+function StarsCanvas() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let w = 0, h = 0, angle = 0, raf = 0;
+
+    const pts = Array.from({ length: 900 }, () => {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      const r = Math.cbrt(Math.random());
+      return [r * Math.sin(ph) * Math.cos(th), r * Math.sin(ph) * Math.sin(th), r * Math.cos(ph)];
+    });
+
+    const resize = () => {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      const S = Math.max(w, h) * 0.8;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      for (const p of pts) {
+        const x = p[0] * c - p[2] * s;
+        const z = p[0] * s + p[2] * c;
+        const k = 1 / (1.7 - z * 0.7);
+        const px = w / 2 + x * S * k;
+        const py = h / 2 + p[1] * S * k;
+        if (px < 0 || px > w || py < 0 || py > h) continue;
+        ctx.globalAlpha = 0.25 + (z + 1) * 0.35;
+        ctx.fillStyle = "#fff";
+        const size = 0.6 + (z + 1) * 0.7;
+        ctx.fillRect(px, py, size, size);
+      }
+      angle += 0.0007;
+      if (!reduce) raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    draw();
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="stars-canvas" aria-hidden="true" />;
+}
+
+/* Black hole behind the hero. Uses /videos/blackhole.webm, falls back to a CSS black hole. */
+function BlackHoleVideo() {
+  const [on, setOn] = useState(false);
+  return (
+    <div className="bh" aria-hidden="true">
+      <div className="bh-fallback" />
+      <video
+        className={`bh-video ${on ? "on" : ""}`}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onCanPlay={() => setOn(true)}
+      >
+        <source src="/videos/blackhole.webm" type="video/webm" />
+      </video>
+    </div>
+  );
+}
+
+/* Performance and security: only facts from the resume */
+const SECURITY_ITEMS = [
+  { title: "JWT authentication", text: "Secured the ResumeIQ API endpoints with JWT behind Django REST Framework." },
+  { title: "Google OAuth and Firebase", text: "Sign-in for the Digital Marketing Analytics Dashboard." },
+  { title: "Redis caching", text: "Low-latency queries in GymSync, on a normalised PostgreSQL schema." },
+  { title: "Tests and CI/CD", text: "Pytest API tests, Docker builds and GitHub Actions deploys to Render and Vercel." },
+];
+
+function Security() {
+  const [videoOk, setVideoOk] = useState(true);
+  return (
+    <section id="security" className="sec sec-security">
+      {videoOk && (
+        <video className="sec-video" autoPlay muted loop playsInline preload="auto" onError={() => setVideoOk(false)}>
+          <source src="/videos/encryption-bg.webm" type="video/webm" onError={() => setVideoOk(false)} />
+        </video>
+      )}
+      <div className="wrap">
+        <h2 className="sec-title">
+          Performance <span>&amp;</span> security.
+        </h2>
+
+        <div className="lock" tabIndex={0} aria-label="Lock illustration">
+          <i className="lock-shackle" />
+          <i className="lock-body" />
+        </div>
+        <p className="sec-caption">Fast APIs, protected logins, tested and shipped.</p>
+
+        <div className="sec-grid">
+          {SECURITY_ITEMS.map((item) => (
+            <div key={item.title} className="sec-card">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* Full-site looping video background. If /videos/hero-bg.mp4 is missing, the animated mesh shows instead. */
 function SiteBackground() {
   const [videoOn, setVideoOn] = useState(false);
   const videoRef = useRef(null);
@@ -209,6 +333,7 @@ function SiteBackground() {
         preload="auto"
         onCanPlay={() => setVideoOn(true)}
       />
+      <StarsCanvas />
       <div className="site-veil" />
       <i className="cursor-light" />
     </div>
@@ -231,6 +356,7 @@ export default function App() {
         <Hero />
         <About />
         <Skills />
+        <Security />
         <Experience />
         <Projects />
         <Education />
@@ -392,6 +518,7 @@ function Hero() {
 
   return (
     <section id="home" className="hero" ref={ref}>
+      <BlackHoleVideo />
       <div className="wrap hero-inner">
         <p className="avail">
           <img src="/rahul-profile.jpg" alt="Rahul S" />
