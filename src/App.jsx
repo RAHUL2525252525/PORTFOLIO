@@ -288,8 +288,8 @@ function Security() {
         </h2>
 
         <div className="lock" tabIndex={0} aria-label="Lock illustration">
-          <i className="lock-shackle" />
-          <i className="lock-body" />
+          <img className="lock-top" src="/lock-top.png" alt="" width="50" height="50" draggable="false" />
+          <img className="lock-main" src="/lock-main.png" alt="" width="70" height="70" draggable="false" />
         </div>
         <p className="sec-caption">Fast APIs, protected logins, tested and shipped.</p>
 
@@ -667,7 +667,14 @@ function About() {
   );
 }
 
-/* ---------- SKILLS: tabbed stack explorer ---------- */
+/* ---------- SKILLS: icon grid over the skills background video ---------- */
+
+/* Icons that exist in /public/skills. Everything else gets a monogram tile. */
+const SKILL_ICONS = {
+  "JavaScript (ES6+)": "js", TypeScript: "ts", HTML5: "html", CSS3: "css",
+  PostgreSQL: "postgresql", MySQL: "mysql", Firebase: "firebase",
+  "React.js": "react", "Tailwind CSS": "tailwind", "Node.js": "node", Docker: "docker",
+};
 
 const SKILL_GROUPS = [
   { title: "Languages", note: "What I write every day.", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"] },
@@ -679,44 +686,39 @@ const SKILL_GROUPS = [
   { title: "Java (secondary)", note: "Spring Boot projects on the side.", items: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "Maven", "JUnit"] },
 ];
 
-function Skills() {
-  const [tab, setTab] = useState(0);
-  const group = SKILL_GROUPS[tab];
-
+function SkillTile({ name, index }) {
+  const icon = SKILL_ICONS[name];
   return (
-    <section id="skills" className="sec">
+    <div className="stile" style={{ "--d": `${index * 70}ms` }}>
+      <span className="stile-art">
+        {icon ? <img src={`/skills/${icon}.png`} alt="" draggable="false" /> : <b>{name.charAt(0)}</b>}
+      </span>
+      <span className="stile-name">{name}</span>
+    </div>
+  );
+}
+
+function Skills() {
+  return (
+    <section id="skills" className="sec sec-skills">
+      <video className="sec-video skills-video" autoPlay muted loop playsInline preload="auto">
+        <source src="/videos/skills-bg.webm" type="video/webm" />
+      </video>
       <div className="wrap">
         <Head title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it." />
-
-        <Reveal className="skills">
-          <div className="skill-tabs" role="tablist" aria-label="Skill groups">
-            {SKILL_GROUPS.map((g, i) => (
-              <button
-                key={g.title}
-                type="button"
-                role="tab"
-                aria-selected={tab === i}
-                className={tab === i ? "on" : ""}
-                onClick={() => setTab(i)}
-              >
-                {g.title}
-                <span>{g.items.length}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="skill-panel tilt" key={group.title} role="tabpanel">
-            <h3>{group.title}</h3>
-            <p>{group.note}</p>
-            <div className="skill-cloud">
-              {group.items.map((skill, i) => (
-                <span key={skill} style={{ "--d": `${i * 55}ms` }}>
-                  {skill}
-                </span>
+        {SKILL_GROUPS.map((g) => (
+          <Reveal key={g.title} className="sgroup">
+            <div className="sgroup-head">
+              <h3>{g.title}</h3>
+              <p>{g.note}</p>
+            </div>
+            <div className="srow">
+              {g.items.map((item, i) => (
+                <SkillTile key={item} name={item} index={i} />
               ))}
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        ))}
       </div>
     </section>
   );
