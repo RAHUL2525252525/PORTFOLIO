@@ -110,7 +110,7 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
           io.disconnect();
         }
       },
-      { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.06, rootMargin: "0px 0px -20px 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -123,7 +123,7 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
   );
 }
 
-/* ---------- LIGHTWEIGHT STARFIELD + VIDEO 1 (HERO) ---------- */
+/* ---------- VIDEO 1: HERO AMBIENT + BLACKHOLE ---------- */
 
 function StarsCanvas() {
   const ref = useRef(null);
@@ -136,7 +136,7 @@ function StarsCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     let w = 0, h = 0, angle = 0, raf = 0, alive = true;
 
-    const pts = Array.from({ length: 140 }, () => {
+    const pts = Array.from({ length: 110 }, () => {
       const th = Math.random() * Math.PI * 2;
       const ph = Math.acos(2 * Math.random() - 1);
       const r = Math.cbrt(Math.random());
@@ -156,7 +156,7 @@ function StarsCanvas() {
     const draw = () => {
       if (!alive || document.hidden) return;
       ctx.clearRect(0, 0, w, h);
-      const S = Math.max(w, h) * 0.78;
+      const S = Math.max(w, h) * 0.76;
       const c = Math.cos(angle), s = Math.sin(angle);
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
@@ -167,11 +167,11 @@ function StarsCanvas() {
         const py = h * 0.5 + p[1] * S * k;
         if (px < 0 || px > w || py < 0 || py > h) continue;
         ctx.fillStyle = i % 3 === 0 ? "#38bdf8" : "#c4b5fd";
-        ctx.globalAlpha = 0.16 + (z + 1) * 0.22;
-        const sz = 1 + (z + 1) * 0.65;
+        ctx.globalAlpha = 0.14 + (z + 1) * 0.18;
+        const sz = 1 + (z + 1) * 0.6;
         ctx.fillRect(px, py, sz, sz);
       }
-      angle += 0.00035;
+      angle += 0.0003;
       raf = requestAnimationFrame(draw);
     };
 
@@ -195,25 +195,24 @@ function StarsCanvas() {
   return <canvas ref={ref} className="stars-canvas" aria-hidden="true" />;
 }
 
-function SiteBackground() {
-  const [heroVidReady, setHeroVidReady] = useState(false);
+function HeroVideoStage() {
+  const [heroReady, setHeroReady] = useState(false);
   const [bhReady, setBhReady] = useState(false);
 
   return (
-    <div className="backdrop" aria-hidden="true">
-      <div className="aurora-glow" />
+    <div className="hero-media" aria-hidden="true">
       <video
-        className={`site-video ${heroVidReady ? "on" : ""}`}
+        className={`hero-bg-video ${heroReady ? "ready" : ""}`}
         src="/videos/hero-bg.mp4"
         autoPlay
         muted
         loop
         playsInline
         preload="auto"
-        onCanPlay={() => setHeroVidReady(true)}
+        onCanPlay={() => setHeroReady(true)}
       />
       <video
-        className={`bh-layer ${bhReady ? "on" : ""}`}
+        className={`hero-bh-video ${bhReady ? "ready" : ""}`}
         src="/videos/blackhole.webm"
         autoPlay
         muted
@@ -222,8 +221,7 @@ function SiteBackground() {
         preload="auto"
         onCanPlay={() => setBhReady(true)}
       />
-      <StarsCanvas />
-      <div className="site-veil" />
+      <div className="hero-media-fade" />
     </div>
   );
 }
@@ -237,7 +235,10 @@ export default function App() {
 
   return (
     <div className="site">
-      <SiteBackground />
+      <div className="ambient-shell" aria-hidden="true">
+        <div className="grid-lines" />
+        <StarsCanvas />
+      </div>
       <TopBar />
       <main>
         <Hero />
@@ -282,7 +283,7 @@ function TopBar() {
       let current = "home";
       for (const [id] of NAV_ITEMS) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.38) current = id;
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.36) current = id;
       }
       setActive(current);
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -373,6 +374,7 @@ const CODE = [
 function Hero() {
   return (
     <section id="home" className="hero">
+      <HeroVideoStage />
       <div className="wrap hero-layout">
         <div className="hero-left">
           <div className="identity-pill">
@@ -496,7 +498,7 @@ function About() {
   );
 }
 
-/* ---------- SKILLS (VIDEO 2 VISIBLE BEHIND SPLIT MATRIX) ---------- */
+/* ---------- VIDEO 2: SKILLS MATRIX + VISIBLE VIDEO BACKDROP ---------- */
 
 const S = (name, file) => ({ name, file });
 
@@ -518,14 +520,25 @@ function Logo({ file, name }) {
 
 function Skills() {
   const [selectedGroup, setSelectedGroup] = useState("all");
+  const [vidReady, setVidReady] = useState(false);
   const visibleGroups = selectedGroup === "all" ? SKILL_GROUPS : SKILL_GROUPS.filter((g) => g.id === selectedGroup);
 
   return (
-    <section id="skills" className="sec sec-video-host">
-      <video className="host-video" autoPlay muted loop playsInline preload="auto">
-        <source src="/videos/skills-bg.webm" type="video/webm" />
-      </video>
-      <div className="host-scrim" aria-hidden="true" />
+    <section id="skills" className="sec sec-video-zone">
+      <div className="video-stage-wrap" aria-hidden="true">
+        <video
+          className={`stage-video skills-stage-video ${vidReady ? "ready" : ""}`}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          onCanPlay={() => setVidReady(true)}
+        >
+          <source src="/videos/skills-bg.webm" type="video/webm" />
+        </video>
+        <div className="stage-color-grade" />
+      </div>
 
       <div className="wrap">
         <SectionTitle index="02" title="Skills" subtitle="Filter by domain or scan the full production stack." />
@@ -569,7 +582,7 @@ function Skills() {
   );
 }
 
-/* ---------- SECURITY & RELIABILITY (VIDEO 3 VISIBLE) ---------- */
+/* ---------- VIDEO 3: SECURITY & RELIABILITY BAND ---------- */
 
 const SECURITY_ITEMS = [
   { code: "AUTH-01", title: "JWT Sessions", text: "Token-protected endpoints on ResumeIQ's Django REST API." },
@@ -580,15 +593,27 @@ const SECURITY_ITEMS = [
 
 function Security() {
   const [ok, setOk] = useState(true);
+  const [ready, setReady] = useState(false);
 
   return (
-    <section id="security" className="sec sec-video-host sec-security-band">
-      {ok && (
-        <video className="host-video host-video-bright" autoPlay muted loop playsInline preload="auto" onError={() => setOk(false)}>
-          <source src="/videos/encryption-bg.webm" type="video/webm" />
-        </video>
-      )}
-      <div className="host-scrim security-scrim" aria-hidden="true" />
+    <section id="security" className="sec sec-video-zone sec-security-zone">
+      <div className="video-stage-wrap" aria-hidden="true">
+        {ok && (
+          <video
+            className={`stage-video security-stage-video ${ready ? "ready" : ""}`}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            onCanPlay={() => setReady(true)}
+            onError={() => setOk(false)}
+          >
+            <source src="/videos/encryption-bg.webm" type="video/webm" />
+          </video>
+        )}
+        <div className="stage-color-grade security-grade" />
+      </div>
 
       <div className="wrap">
         <div className="security-header">
@@ -674,7 +699,7 @@ function Experience() {
   );
 }
 
-/* ---------- PROJECTS: NEW FEATURED STAGE + INDEX RAIL ---------- */
+/* ---------- PROJECTS: FEATURED STAGE + INDEX RAIL ---------- */
 
 const PROJECTS = [
   {
