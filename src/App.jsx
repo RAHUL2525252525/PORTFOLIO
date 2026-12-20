@@ -41,7 +41,6 @@ const ROUTES = {
 
 const hasRoute = (route) => Object.prototype.hasOwnProperty.call(ROUTES, route);
 
-/* Role hashes (#python, #ai-ml, #java, #all) open Projects with that filter */
 const ROLE_TABS = [
   { id: "all", label: "All" },
   { id: "python", label: "Python" },
@@ -114,7 +113,7 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
           io.disconnect();
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -139,7 +138,7 @@ function useMedia(query) {
   return match;
 }
 
-/* ---------- BACKGROUND: lightweight starfield + videos ---------- */
+/* ---------- BACKGROUND: Ultra-light particle field + videos ---------- */
 
 function StarsCanvas() {
   const ref = useRef(null);
@@ -147,12 +146,15 @@ function StarsCanvas() {
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let w = 0, h = 0, angle = 0, raf = 0;
+    if (reduce) return;
 
-    const pts = Array.from({ length: 600 }, () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    let w = 0, h = 0, angle = 0, raf = 0, active = true;
+
+    // Cut from 600 to 160 particles for zero lag
+    const pts = Array.from({ length: 160 }, () => {
       const th = Math.random() * Math.PI * 2;
       const ph = Math.acos(2 * Math.random() - 1);
       const r = Math.cbrt(Math.random());
@@ -162,40 +164,50 @@ function StarsCanvas() {
     const resize = () => {
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     const draw = () => {
+      if (!active || document.hidden) return;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#fff";
-      const S = Math.max(w, h) * 0.8;
+      ctx.fillStyle = "#d4ff3f";
+      const S = Math.max(w, h) * 0.78;
       const c = Math.cos(angle), s = Math.sin(angle);
-      for (const p of pts) {
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
         const x = p[0] * c - p[2] * s;
         const z = p[0] * s + p[2] * c;
-        const k = 1 / (1.7 - z * 0.7);
-        const px = w / 2 + x * S * k;
-        const py = h / 2 + p[1] * S * k;
+        const k = 1 / (1.8 - z * 0.65);
+        const px = w * 0.5 + x * S * k;
+        const py = h * 0.5 + p[1] * S * k;
         if (px < 0 || px > w || py < 0 || py > h) continue;
-        ctx.globalAlpha = 0.25 + (z + 1) * 0.35;
-        const size = 0.6 + (z + 1) * 0.7;
+        ctx.globalAlpha = 0.14 + (z + 1) * 0.22;
+        const size = 1 + (z + 1) * 0.65;
         ctx.fillRect(px, py, size, size);
       }
-      angle += 0.0006;
-      if (!reduce && !document.hidden) raf = requestAnimationFrame(draw);
-      else if (!reduce) raf = requestAnimationFrame(draw);
+      angle += 0.0004;
+      raf = requestAnimationFrame(draw);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) cancelAnimationFrame(raf);
+      else if (active) raf = requestAnimationFrame(draw);
     };
 
     resize();
-    draw();
-    window.addEventListener("resize", resize);
+    raf = requestAnimationFrame(draw);
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
+      active = false;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -208,7 +220,15 @@ function BlackHoleVideo() {
   return (
     <div className="bh" aria-hidden="true">
       <div className="bh-fallback" />
-      <video className={`bh-video ${on ? "on" : ""}`} autoPlay muted loop playsInline preload="auto" onCanPlay={() => setOn(true)}>
+      <video
+        className={`bh-video ${on ? "on" : ""}`}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        onCanPlay={() => setOn(true)}
+      >
         <source src="/videos/blackhole.webm" type="video/webm" />
       </video>
     </div>
@@ -219,8 +239,7 @@ function SiteBackground() {
   const [videoOn, setVideoOn] = useState(false);
   return (
     <div className="backdrop" aria-hidden="true">
-      <i className="mesh mesh-a" />
-      <i className="mesh mesh-b" />
+      <div className="grid-overlay" />
       <video
         className={`site-video ${videoOn ? "on" : ""}`}
         src="/videos/hero-bg.mp4"
@@ -228,7 +247,7 @@ function SiteBackground() {
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         onCanPlay={() => setVideoOn(true)}
       />
       <StarsCanvas />
@@ -264,7 +283,6 @@ export default function App() {
   );
 }
 
-/* count-up number (starts when it scrolls into view) */
 function Counter({ text }) {
   const m = /^([\d.]+)(.*)$/.exec(text);
   const dec = m ? (m[1].split(".")[1] || "").length : 0;
@@ -284,7 +302,7 @@ function Counter({ text }) {
     const run = () => {
       const t0 = performance.now();
       const step = (t) => {
-        const p = Math.min(1, (t - t0) / 1300);
+        const p = Math.min(1, (t - t0) / 1100);
         setVal(end * (1 - Math.pow(1 - p, 3)));
         if (p < 1) raf = requestAnimationFrame(step);
       };
@@ -312,19 +330,24 @@ function Counter({ text }) {
   );
 }
 
-/* cursor spotlight inside any .card (only the hovered card is updated) */
 function Spotlight() {
   useEffect(() => {
     if (window.matchMedia("(hover: none)").matches) return;
     let raf = 0;
+    let lastCard = null;
     const move = (e) => {
       const el = e.target.closest?.(".card");
       if (!el) return;
-      cancelAnimationFrame(raf);
+      lastCard = el;
+      const cx = e.clientX;
+      const cy = e.clientY;
+      if (raf) return;
       raf = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        raf = 0;
+        if (!lastCard) return;
+        const r = lastCard.getBoundingClientRect();
+        lastCard.style.setProperty("--mx", `${cx - r.left}px`);
+        lastCard.style.setProperty("--my", `${cy - r.top}px`);
       });
     };
     document.addEventListener("pointermove", move, { passive: true });
@@ -379,7 +402,7 @@ function Nav() {
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
@@ -416,13 +439,13 @@ function Nav() {
 const S = (name, file) => ({ name, file });
 
 const SKILL_GROUPS = [
-  { c: "#fbbf24", title: "Languages", note: "What I write every day.", items: [S("Python", "python"), S("SQL", "sql"), S("JavaScript (ES6+)", "js"), S("TypeScript", "typescript"), S("HTML5", "html"), S("CSS3", "css")] },
+  { c: "#d4ff3f", title: "Languages", note: "What I write every day.", items: [S("Python", "python"), S("SQL", "sql"), S("JavaScript (ES6+)", "js"), S("TypeScript", "typescript"), S("HTML5", "html"), S("CSS3", "css")] },
   { c: "#34d399", title: "Backend and testing", note: "APIs that are fast, async and tested.", items: [S("FastAPI", "fastapi"), S("Django REST Framework", "django"), S("Flask", "flask"), S("Streamlit", "streamlit"), S("RESTful APIs", "restfull api"), S("Celery", "celery"), S("Pytest", "pytest")] },
-  { c: "#f472b6", title: "AI and machine learning", note: "Models and LLM integrations.", items: [S("TensorFlow", "tensorflow"), S("Keras", "keras"), S("CNN", "cnn"), S("VGG16", "vgg16"), S("OpenCV", "opencv"), S("Pandas", "pandas"), S("Gemini API", "geminiapi"), S("Groq API", "groqapi"), S("OpenRouter API", "openrouterapi")] },
-  { c: "#22d3ee", title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: [S("PostgreSQL", "postgresql"), S("MySQL", "mysql"), S("Redis", "redis"), S("Firebase", "firebase"), S("Schema Design", "scheemadesign"), S("Deep SQL Querying", "deepsql"), S("JWT Authentication", "jwt"), S("Google OAuth", "googleauth")] },
-  { c: "#60a5fa", title: "Frontend", note: "Responsive React interfaces.", items: [S("React.js", "react"), S("Tailwind CSS", "tailwind"), S("Node.js", "node"), S("Responsive Web Design", "responsive")] },
+  { c: "#ff6b35", title: "AI and machine learning", note: "Models and LLM integrations.", items: [S("TensorFlow", "tensorflow"), S("Keras", "keras"), S("CNN", "cnn"), S("VGG16", "vgg16"), S("OpenCV", "opencv"), S("Pandas", "pandas"), S("Gemini API", "geminiapi"), S("Groq API", "groqapi"), S("OpenRouter API", "openrouterapi")] },
+  { c: "#38bdf8", title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: [S("PostgreSQL", "postgresql"), S("MySQL", "mysql"), S("Redis", "redis"), S("Firebase", "firebase"), S("Schema Design", "scheemadesign"), S("Deep SQL Querying", "deepsql"), S("JWT Authentication", "jwt"), S("Google OAuth", "googleauth")] },
+  { c: "#facc15", title: "Frontend", note: "Responsive React interfaces.", items: [S("React.js", "react"), S("Tailwind CSS", "tailwind"), S("Node.js", "node"), S("Responsive Web Design", "responsive")] },
   { c: "#fb923c", title: "DevOps and tools", note: "From commit to live deployment.", items: [S("Docker", "docker"), S("Git", "git"), S("GitHub Actions (CI/CD)", "github"), S("Render", "render"), S("Vercel", "vercel"), S("Postman", "postman"), S("Android Studio (APK)", "androidstudio")] },
-  { c: "#f87171", title: "Java (secondary)", note: "Spring Boot projects on the side.", items: [S("Java", "java"), S("Spring Boot", "springboot"), S("Spring Security", "springsecurity"), S("Spring Data JPA", "springdatajpa"), S("Maven", "maven"), S("JUnit", "junit")] },
+  { c: "#f43f5e", title: "Java (secondary)", note: "Spring Boot projects on the side.", items: [S("Java", "java"), S("Spring Boot", "springboot"), S("Spring Security", "springsecurity"), S("Spring Data JPA", "springdatajpa"), S("Maven", "maven"), S("JUnit", "junit")] },
 ];
 
 const MARQUEE = [
@@ -558,9 +581,9 @@ function Hero() {
           </pre>
           <div className="code-res"><b>200 OK</b> served from Redis cache</div>
           <div className="code-foot">
-            <span style={{ "--c": "#34d399" }}>FastAPI</span>
-            <span style={{ "--c": "#fb7185" }}>Redis cache</span>
-            <span style={{ "--c": "#22d3ee" }}>PostgreSQL</span>
+            <span style={{ "--c": "#d4ff3f" }}>FastAPI</span>
+            <span style={{ "--c": "#ff6b35" }}>Redis cache</span>
+            <span style={{ "--c": "#38bdf8" }}>PostgreSQL</span>
           </div>
         </div>
       </div>
@@ -611,7 +634,7 @@ function About() {
           </Reveal>
 
           {STATS.map((s, i) => (
-            <Reveal key={s.label} className="card b-stat" style={{ "--c": ["#22d3ee", "#f472b6", "#fbbf24", "#34d399"][i] }}>
+            <Reveal key={s.label} className="card b-stat" style={{ "--c": ["#d4ff3f", "#ff6b35", "#38bdf8", "#34d399"][i] }}>
               <strong><Counter text={s.big} /></strong>
               <em>{s.label}</em>
               <span>{s.text}</span>
@@ -640,7 +663,7 @@ function About() {
 function Skills() {
   return (
     <section id="skills" className="sec sec-skills">
-      <video className="sec-video skills-video" autoPlay muted loop playsInline preload="auto">
+      <video className="sec-video skills-video" autoPlay muted loop playsInline preload="metadata">
         <source src="/videos/skills-bg.webm" type="video/webm" />
       </video>
       <div className="wrap">
@@ -683,7 +706,7 @@ function Security() {
   return (
     <section id="security" className="sec sec-security">
       {videoOk && (
-        <video className="sec-video" autoPlay muted loop playsInline preload="auto" onError={() => setVideoOk(false)}>
+        <video className="sec-video" autoPlay muted loop playsInline preload="metadata" onError={() => setVideoOk(false)}>
           <source src="/videos/encryption-bg.webm" type="video/webm" onError={() => setVideoOk(false)} />
         </video>
       )}
@@ -1231,7 +1254,7 @@ function Education() {
   );
 }
 
-/* ---------- CONTACT + FOOTER (contact card unchanged) ---------- */
+/* ---------- CONTACT + FOOTER ---------- */
 
 const ICONS = {
   mail: (<><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7.5 8 5.5 8-5.5" /></>),
