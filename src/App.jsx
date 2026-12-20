@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 
-import Scene3D from "./Scene3D";
-
 import ShopSphere from "./projects/ShopSphere";
 import BankSphere from "./projects/BankSphere";
 import LifeDecisionAssistant from "./projects/LifeDecisionAssistant";
@@ -141,17 +139,22 @@ function useMedia(query) {
   return match;
 }
 
-/* 3D tilt + moving light for any element with class "tilt" (skipped on touch and reduced motion) */
+/* Cursor light + 3D tilt for any element with class "tilt" (skipped on touch and reduced motion) */
 function PointerEffects() {
   useEffect(() => {
     if (window.matchMedia("(hover: none)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let last = null;
     let raf = 0;
+    const root = document.documentElement;
 
     const move = (e) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
+        root.style.setProperty("--cx", `${e.clientX}px`);
+        root.style.setProperty("--cy", `${e.clientY}px`);
+        if (reduce) return;
+
         const el = e.target.closest?.(".tilt");
         if (last && last !== el) {
           last.style.setProperty("--rx", "0deg");
@@ -164,8 +167,8 @@ function PointerEffects() {
         const y = (e.clientY - r.top) / r.height - 0.5;
         el.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`);
         el.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
-        el.style.setProperty("--ry", `${(x * 12).toFixed(2)}deg`);
-        el.style.setProperty("--rx", `${(-y * 12).toFixed(2)}deg`);
+        el.style.setProperty("--ry", `${(x * 8).toFixed(2)}deg`);
+        el.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
       });
     };
 
@@ -178,6 +181,39 @@ function PointerEffects() {
   return null;
 }
 
+/* Full-site looping video background. If /videos/hero-bg.mp4 is missing, the animated lagoon mesh shows instead. */
+function SiteBackground() {
+  const [videoOn, setVideoOn] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
+  }, [videoOn]);
+
+  return (
+    <div className="backdrop" aria-hidden="true">
+      <i className="mesh mesh-a" />
+      <i className="mesh mesh-b" />
+      <i className="mesh mesh-c" />
+      <video
+        ref={videoRef}
+        className={`site-video ${videoOn ? "on" : ""}`}
+        src="/videos/hero-bg.mp4"
+        poster="/videos/hero-poster.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onCanPlay={() => setVideoOn(true)}
+      />
+      <div className="site-veil" />
+      <i className="cursor-light" />
+    </div>
+  );
+}
+
 /* ---------- MAIN APP ---------- */
 
 export default function App() {
@@ -187,8 +223,7 @@ export default function App() {
 
   return (
     <div className="site">
-      <Scene3D />
-      <div className="vignette" aria-hidden="true" />
+      <SiteBackground />
       <PointerEffects />
       <Nav />
       <main>
@@ -205,7 +240,7 @@ export default function App() {
   );
 }
 
-/* ---------- NAV (top bar + full-screen mobile menu) ---------- */
+/* ---------- FLOATING TOP NAV ---------- */
 
 const NAV_ITEMS = [
   ["home", "Home"],
@@ -225,8 +260,7 @@ const goTo = (id) => {
 function Nav() {
   const [active, setActive] = useState("home");
   const [progress, setProgress] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
+  const rowRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -236,7 +270,6 @@ function Nav() {
         if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.4) current = id;
       }
       setActive(current);
-      setScrolled(window.scrollY > 30);
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
     };
@@ -250,64 +283,50 @@ function Nav() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
-
-  const go = (id) => {
-    setOpen(false);
-    goTo(id);
-  };
+    const row = rowRef.current;
+    const on = row?.querySelector(".on");
+    if (row && on) row.scrollTo({ left: on.offsetLeft - 60, behavior: "smooth" });
+  }, [active]);
 
   return (
-    <>
-      <header className={`nav ${scrolled ? "solid" : ""}`}>
-        <button type="button" className="nav-brand" onClick={() => go("home")} aria-label="Back to top">
-          <span className="nav-mark">
-            R<b>.</b>
-          </span>
-          <span className="nav-name">Rahul S</span>
-        </button>
-
-        <nav className="nav-links" aria-label="Main navigation">
-          {NAV_ITEMS.slice(1).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={active === id ? "on" : ""}
-              onClick={() => go(id)}
-              aria-current={active === id ? "true" : undefined}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <button type="button" className={`burger ${open ? "open" : ""}`} onClick={() => setOpen((v) => !v)} aria-label="Menu" aria-expanded={open}>
-          <i />
-          <i />
-          <i />
-        </button>
-
-        <span className="nav-progress" aria-hidden="true">
-          <i style={{ width: `${progress}%` }} />
-        </span>
-      </header>
-
-      <div className={`menu ${open ? "open" : ""}`} aria-hidden={!open}>
-        {NAV_ITEMS.map(([id, label], i) => (
-          <button key={id} type="button" className={active === id ? "on" : ""} style={{ "--d": `${i * 45}ms` }} onClick={() => go(id)} tabIndex={open ? 0 : -1}>
+    <header className="nav">
+      <button type="button" className="nav-logo" onClick={() => goTo("home")} aria-label="Back to top">
+        R<b>.</b>
+      </button>
+      <nav className="nav-links" ref={rowRef} aria-label="Main navigation">
+        {NAV_ITEMS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={active === id ? "on" : ""}
+            onClick={() => goTo(id)}
+            aria-current={active === id ? "true" : undefined}
+          >
             {label}
           </button>
         ))}
-      </div>
-    </>
+      </nav>
+      <span className="nav-progress" aria-hidden="true">
+        <i style={{ width: `${progress}%` }} />
+      </span>
+    </header>
   );
 }
 
-/* ---------- HERO (the 3D computer lives in the WebGL scene behind) ---------- */
+/* ---------- HERO: extruded 3D headline + rotating ring of the Python stack ---------- */
+
+const RING = [
+  ["Python", "#ffd43b", "the language"],
+  ["FastAPI", "#2dd4bf", "async APIs"],
+  ["Django", "#34d399", "REST services"],
+  ["Flask", "#e7e5e4", "lean backends"],
+  ["React", "#67e8f9", "interfaces"],
+  ["Docker", "#60a5fa", "containers"],
+  ["PostgreSQL", "#a5b4fc", "schemas"],
+  ["Redis", "#fb7185", "caching"],
+  ["TensorFlow", "#fdba74", "CNN models"],
+  ["Gemini API", "#c4b5fd", "LLM features"],
+];
 
 const TYPED = [
   "FastAPI backends",
@@ -348,53 +367,86 @@ function Typewriter() {
 }
 
 function Hero() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(hover: none)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const move = (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--hx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
+        el.style.setProperty("--hy", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+      });
+    };
+    window.addEventListener("mousemove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", move);
+    };
+  }, []);
+
   return (
-    <section id="home" className="hero">
-      <div className="wrap hero-grid">
-        <div className="hero-copy">
-          <span className="rail" aria-hidden="true">
-            <i />
-            <b />
+    <section id="home" className="hero" ref={ref}>
+      <div className="wrap hero-inner">
+        <p className="avail">
+          <img src="/rahul-profile.jpg" alt="Rahul S" />
+          <span>
+            <strong>Rahul S</strong>
+            <small>
+              <i className="pulse" />
+              Open to Python developer roles
+            </small>
           </span>
+        </p>
 
-          <p className="hero-open">
-            <span className="pulse" />
-            Open to Python developer roles
-          </p>
+        <h1>
+          <span className="h1-a">Python products,</span>
+          <span className="h1-b">built end to end.</span>
+        </h1>
 
-          <h1>
-            Hi, I'm <span className="grad">Rahul S</span>
-          </h1>
-          <h2 className="hero-role">
-            Python Full Stack Developer. I build <Typewriter />
-          </h2>
+        <p className="role-line">
+          Python Full Stack Developer building <Typewriter />
+        </p>
 
-          <p className="hero-lead">
-            I design the database, write the API in FastAPI, Django REST Framework or Flask, build
-            the React.js interface and ship it with Docker and GitHub Actions. I also wire LLM
-            APIs and CNN models into real products.
-          </p>
+        <p className="hero-lead">
+          I design the database, write the API in FastAPI, Django REST Framework or Flask, build
+          the React.js interface and ship it with Docker and GitHub Actions. I also wire LLM APIs
+          and CNN models into real products.
+        </p>
 
-          <div className="hero-actions">
-            <a className="btn btn-primary" href="#python">
-              Explore Python Projects
-            </a>
-            <a className="btn btn-ghost" href="#contact">
-              Contact Me
-            </a>
+        <div className="hero-actions">
+          <a className="btn btn-coral" href="#python">
+            Explore Python Projects
+          </a>
+          <a className="btn btn-glass" href="#contact">
+            Contact Me
+          </a>
+        </div>
+
+        <div className="ring3d" aria-hidden="true">
+          <div className="ring-stage">
+            <div className="orb">
+              <img src="/rahul-profile.jpg" alt="" />
+            </div>
+            <div className="ring-spin">
+              {RING.map(([name, color, note], k) => (
+                <div key={name} className="rp" style={{ "--i": k, "--c": color }}>
+                  <span className="rp-dot" />
+                  <strong>{name}</strong>
+                  <small>{note}</small>
+                  <i className="rp-bar" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="hero-stage" aria-hidden="true">
-          <span className="stage-hint">Move your mouse to look around the desk</span>
-        </div>
+        <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
       </div>
-
-      <a className="scroll-cue" href="#about" aria-label="Scroll to About">
-        <span>
-          <i />
-        </span>
-      </a>
     </section>
   );
 }
@@ -410,7 +462,7 @@ function Head({ title, intro }) {
   );
 }
 
-/* ---------- ABOUT: big highlighted portrait + story + flip stats ---------- */
+/* ---------- ABOUT: statement, flip stats, deployment pipeline ---------- */
 
 const STATS = [
   { big: "8.00", label: "CGPA", back: "B.E. in Computer Science & Engineering, ACS College of Engineering, 2026." },
@@ -445,57 +497,96 @@ function About() {
         <Head title="About me" intro="Python first. I like owning a product from schema to live URL." />
 
         <div className="about-grid">
-          <Reveal className="portrait-col">
-            <div className="portrait tilt">
-              <i className="portrait-glow" aria-hidden="true" />
-              <div className="portrait-frame">
-                <img src="/rahul-profile.jpg" alt="Rahul S, Python Full Stack Developer" />
-              </div>
-              <span className="p-chip pc1">Python Full Stack</span>
-              <span className="p-chip pc2">Bengaluru, India</span>
-              <span className="p-chip pc3">B.E. CSE 2026</span>
-            </div>
+          <Reveal className="about-copy">
+            <p className="about-lead">
+              I'm a Computer Science graduate who builds complete web applications in Python,
+              from relational schema design to containerised cloud deployment.
+            </p>
+            <p>
+              My daily stack is FastAPI, Django REST Framework and Flask on the backend, React.js
+              with TypeScript and Tailwind CSS on the front, and PostgreSQL, MySQL and Redis
+              underneath. I test with Pytest, secure APIs with JWT and Google OAuth, and ship
+              through GitHub Actions to Render and Vercel.
+            </p>
+            <p>
+              During my internship at MR. TECHLAB LLP (AppMind AI) I built and deployed ResumeIQ
+              and the Digital Marketing Analytics Dashboard, integrated Groq and Gemini APIs, and
+              packaged an Android APK. My B.E. major project, Plant Disease Detection, is a CNN
+              with 90% validation accuracy.
+            </p>
           </Reveal>
 
-          <div className="about-right">
-            <Reveal className="about-copy">
-              <p className="about-lead">
-                I'm a Computer Science graduate who builds complete web applications in Python,
-                from relational schema design to containerised cloud deployment.
-              </p>
-              <p>
-                My daily stack is FastAPI, Django REST Framework and Flask on the backend, React.js
-                with TypeScript and Tailwind CSS on the front, and PostgreSQL, MySQL and Redis
-                underneath. I test with Pytest, secure APIs with JWT and Google OAuth, and ship
-                through GitHub Actions to Render and Vercel.
-              </p>
-              <p>
-                During my internship at MR. TECHLAB LLP (AppMind AI) I built and deployed ResumeIQ
-                and the Digital Marketing Analytics Dashboard, integrated Groq and Gemini APIs, and
-                packaged an Android APK. My B.E. major project, Plant Disease Detection, is a CNN
-                with 90% validation accuracy.
-              </p>
-            </Reveal>
-
-            <Reveal className="flip-grid">
-              {STATS.map((s) => (
-                <FlipStat key={s.label} {...s} />
-              ))}
-            </Reveal>
-          </div>
+          <Reveal className="flip-grid">
+            {STATS.map((s) => (
+              <FlipStat key={s.label} {...s} />
+            ))}
+          </Reveal>
         </div>
 
-        <Reveal className="pipe-wrap">
-          <div className="pipeline">
-            <div className="pipeline-copy">
-              <h3>End-to-end Python cloud deployment</h3>
-              <p>Every project here goes from an empty schema to a live URL that you can open.</p>
-            </div>
-            <ol className="pipe-steps">
-              {PIPE.map((p) => (
-                <li key={p}>{p}</li>
+        <Reveal className="pipeline tilt">
+          <div className="pipeline-copy">
+            <h3>End-to-end Python cloud deployment</h3>
+            <p>Every project here goes from an empty schema to a live URL that you can open.</p>
+          </div>
+          <ol className="pipe-steps">
+            {PIPE.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- SKILLS: tabbed stack explorer ---------- */
+
+const SKILL_GROUPS = [
+  { title: "Languages", note: "What I write every day.", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"] },
+  { title: "Backend and testing", note: "APIs that are fast, async and tested.", items: ["FastAPI", "Django REST Framework", "Flask", "Streamlit", "RESTful APIs", "Celery", "Pytest"] },
+  { title: "AI and machine learning", note: "Models and LLM integrations.", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"] },
+  { title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"] },
+  { title: "Frontend", note: "Responsive React interfaces.", items: ["React.js", "Tailwind CSS", "Node.js", "Responsive Web Design"] },
+  { title: "DevOps and tools", note: "From commit to live deployment.", items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel", "Postman", "Android Studio (APK)"] },
+  { title: "Java (secondary)", note: "Spring Boot projects on the side.", items: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "Maven", "JUnit"] },
+];
+
+function Skills() {
+  const [tab, setTab] = useState(0);
+  const group = SKILL_GROUPS[tab];
+
+  return (
+    <section id="skills" className="sec">
+      <div className="wrap">
+        <Head title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it." />
+
+        <Reveal className="skills">
+          <div className="skill-tabs" role="tablist" aria-label="Skill groups">
+            {SKILL_GROUPS.map((g, i) => (
+              <button
+                key={g.title}
+                type="button"
+                role="tab"
+                aria-selected={tab === i}
+                className={tab === i ? "on" : ""}
+                onClick={() => setTab(i)}
+              >
+                {g.title}
+                <span>{g.items.length}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="skill-panel tilt" key={group.title} role="tabpanel">
+            <h3>{group.title}</h3>
+            <p>{group.note}</p>
+            <div className="skill-cloud">
+              {group.items.map((skill, i) => (
+                <span key={skill} style={{ "--d": `${i * 55}ms` }}>
+                  {skill}
+                </span>
               ))}
-            </ol>
+            </div>
           </div>
         </Reveal>
       </div>
@@ -503,44 +594,7 @@ function About() {
   );
 }
 
-/* ---------- SKILLS (the orbiting 3D tech ring flies in behind) ---------- */
-
-const SKILL_GROUPS = [
-  { title: "Languages", note: "What I write every day.", color: "#ffd43b", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"] },
-  { title: "Backend and testing", note: "APIs that are fast, async and tested.", color: "#2dd4bf", items: ["FastAPI", "Django REST Framework", "Flask", "Streamlit", "RESTful APIs", "Celery", "Pytest"] },
-  { title: "AI and machine learning", note: "Models and LLM integrations.", color: "#c4b5fd", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"] },
-  { title: "Databases and auth", note: "Normalised schemas, caching, secure login.", color: "#a5b4fc", items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"] },
-  { title: "Frontend", note: "Responsive React interfaces.", color: "#67e8f9", items: ["React.js", "Tailwind CSS", "Node.js", "Responsive Web Design"] },
-  { title: "DevOps and tools", note: "From commit to live deployment.", color: "#f9a8d4", items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel", "Postman", "Android Studio (APK)"] },
-  { title: "Java (secondary)", note: "Spring Boot projects on the side.", color: "#94a3b8", items: ["Java", "Spring Boot", "Spring Security", "Spring Data JPA", "Maven", "JUnit"] },
-];
-
-function Skills() {
-  return (
-    <section id="skills" className="sec">
-      <div className="wrap">
-        <Head title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it. Watch the stack orbit behind." />
-        <div className="skill-grid">
-          {SKILL_GROUPS.map((group) => (
-            <Reveal key={group.title} className="sk-wrap">
-              <div className="skill-card tilt" style={{ "--c": group.color }}>
-                <h3>{group.title}</h3>
-                <p>{group.note}</p>
-                <div className="chips">
-                  {group.items.map((skill) => (
-                    <span key={skill}>{skill}</span>
-                  ))}
-                </div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- EXPERIENCE: alternating glowing timeline ---------- */
+/* ---------- EXPERIENCE: sticky stacking cards ---------- */
 
 const EXPERIENCES = [
   {
@@ -577,24 +631,23 @@ function Experience() {
   return (
     <section id="experience" className="sec">
       <div className="wrap">
-        <Head title="Experience" intro="Where I learned to build, newest first." />
-        <ol className="tl">
-          {EXPERIENCES.map((item) => (
-            <Reveal as="li" key={item.date} className="tl-item">
-              <span className="tl-node" aria-hidden="true" />
-              <div className="tl-card tilt">
-                <span className="tl-date">{item.date}</span>
+        <Head title="Experience" intro="Where I learned to build. Scroll and the newest card slides over the older ones." />
+        <div className="xp-stack">
+          {EXPERIENCES.map((item, i) => (
+            <article key={item.date} className="xp-card" style={{ "--i": i }}>
+              <header>
+                <span className="xp-date">{item.date}</span>
                 <h3>{item.role}</h3>
-                <p className="tl-company">{item.company}</p>
-                <ul>
-                  {item.points.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
+                <p>{item.company}</p>
+              </header>
+              <ul>
+                {item.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </article>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   );
@@ -847,12 +900,12 @@ function Projects() {
             <p className="detail-note">{active.note}</p>
             <div className="detail-actions">
               {active.live && (
-                <a className="btn btn-primary" href={active.live} target="_blank" rel="noopener noreferrer">
+                <a className="btn btn-coral" href={active.live} target="_blank" rel="noopener noreferrer">
                   Open live demo
                 </a>
               )}
               {hasRoute(active.id) && (
-                <button type="button" className="btn btn-ghost" onClick={() => openProject(active.id)}>
+                <button type="button" className="btn btn-glass" onClick={() => openProject(active.id)}>
                   Read the case study
                 </button>
               )}
@@ -1052,30 +1105,28 @@ function Education() {
         <Head title="Education and certificates" intro="Diploma first, then engineering." />
 
         <div className="edu-split">
-          <Reveal className="edu-main-wrap">
-            <div className="edu-main tilt">
-              <span className="edu-year">2023 to 2026</span>
-              <h3>B.E. in Computer Science & Engineering</h3>
-              <p>ACS College of Engineering, Bengaluru</p>
-              <strong>CGPA 8.00 / 10</strong>
-            </div>
+          <Reveal className="edu-main tilt">
+            <span className="edu-year">2023 to 2026</span>
+            <h3>B.E. in Computer Science & Engineering</h3>
+            <p>ACS College of Engineering, Bengaluru</p>
+            <strong>CGPA 8.00 / 10</strong>
           </Reveal>
 
-          <Reveal className="edu-side">
-            <div className="edu-row">
+          <div className="edu-side">
+            <Reveal className="edu-row">
               <span className="edu-year">2020 to 2023</span>
               <h3>Diploma in Computer Science</h3>
               <p>PVP Polytechnic, Bengaluru</p>
               <strong>First Class with Distinction</strong>
-            </div>
+            </Reveal>
             {CERTIFICATIONS.map((c) => (
-              <div key={c.title} className="edu-row">
+              <Reveal key={c.title} className="edu-row">
                 <span className="edu-year">{c.issuer}</span>
                 <h3>{c.title}</h3>
                 <p>{c.text}</p>
-              </div>
+              </Reveal>
             ))}
-          </Reveal>
+          </div>
         </div>
 
         <CertificateBook />
@@ -1084,7 +1135,7 @@ function Education() {
   );
 }
 
-/* ---------- CONTACT + FOOTER (the globe sits behind) ---------- */
+/* ---------- CONTACT + FOOTER ---------- */
 
 const ICONS = {
   mail: (<><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7.5 8 5.5 8-5.5" /></>),
@@ -1103,49 +1154,56 @@ function Icon({ name }) {
   );
 }
 
+const EMAIL = "srinivasrahul838@gmail.com";
+
 const CONTACT_LINKS = [
-  { icon: "mail", label: "Email", value: "srinivasrahul838@gmail.com", href: "mailto:srinivasrahul838@gmail.com", tone: "#8b5cf6" },
-  { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", tone: "#22d3ee", external: true },
-  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", tone: "#f472b6", external: true },
-  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886", tone: "#ffd43b" },
+  { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", external: true },
+  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", external: true },
+  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886" },
 ];
 
 function Contact() {
   return (
     <section id="contact" className="sec contact">
       <div className="wrap">
-        <Reveal className="contact-head">
+        <Reveal className="contact-card tilt">
           <h2>Have a Python project or role in mind?</h2>
           <p>I'm open to Python developer and backend roles. Send a note and I'll reply quickly.</p>
-          <span className="contact-where">
-            <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS.pin}</svg>
-            Bengaluru, Karnataka
-          </span>
-        </Reveal>
 
-        <div className="contact-grid">
-          {CONTACT_LINKS.map((c) => (
-            <Reveal key={c.label} className="cc-wrap">
+          <a className="mail-big" href={`mailto:${EMAIL}`}>
+            <span className="c-ico">
+              <Icon name="mail" />
+            </span>
+            <strong>{EMAIL}</strong>
+            <span className="c-go">
+              <Icon name="arrow" />
+            </span>
+          </a>
+
+          <div className="contact-row">
+            {CONTACT_LINKS.map((c) => (
               <a
-                className="c-card tilt"
+                key={c.label}
+                className="c-pill"
                 href={c.href}
                 {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                style={{ "--tone": c.tone }}
               >
-                <span className="c-ico">
-                  <Icon name={c.icon} />
-                </span>
-                <span className="c-text">
+                <Icon name={c.icon} />
+                <span>
                   <small>{c.label}</small>
-                  <strong>{c.value}</strong>
-                </span>
-                <span className="c-go">
-                  <Icon name="arrow" />
+                  {c.value}
                 </span>
               </a>
-            </Reveal>
-          ))}
-        </div>
+            ))}
+            <span className="c-pill c-where">
+              <Icon name="pin" />
+              <span>
+                <small>Based in</small>
+                Bengaluru, Karnataka
+              </span>
+            </span>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -1155,7 +1213,7 @@ function Footer() {
   return (
     <footer className="footer">
       <span>Rahul S</span>
-      <span>Built with React.js and Three.js</span>
+      <span>Built with React.js</span>
       <span>&copy; 2026 Rahul S. All rights reserved.</span>
     </footer>
   );
