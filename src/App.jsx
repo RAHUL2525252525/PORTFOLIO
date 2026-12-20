@@ -140,7 +140,7 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
       { threshold: 0.01, rootMargin: "80px 0px 80px 0px" }
     );
     io.observe(el);
-    const fallback = setTimeout(() => setSeen(true), 1200);
+    const fallback = setTimeout(() => setSeen(true), 900);
     return () => {
       clearTimeout(fallback);
       io.disconnect();
