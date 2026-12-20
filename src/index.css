@@ -173,7 +173,7 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
 .code-foot span { padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); color: var(--c); font-size: 0.72rem; }
 
 /* logo marquee (logos sit on light tiles so every logo stays visible) */
-.marquee { position: relative; overflow: hidden; padding: 16px 0; border-block: 1px solid var(--line); background: rgba(3, 0, 20, 0.62); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee { position: relative; overflow: hidden; padding: 14px 0; border-block: 1px solid var(--line); background: rgba(3, 0, 20, 0.62); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 .marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; will-change: transform; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
@@ -556,3 +556,26 @@ a.c-pill:hover { transform: translateY(-4px); border-color: var(--sea); backgrou
   .reveal { opacity: 1; transform: none; }
   .marquee-track { animation: none; }
 }
+
+/* =========================================================
+   POLISH: spotlight, staggered chips, code typing, animated gradient
+   ========================================================= */
+
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(167, 139, 250, 0.16), transparent 70%); transition: opacity 0.3s ease; }
+.sk-card::after, .b-stat::after { background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c) 24%, transparent), transparent 70%); }
+.card:hover::after { opacity: 1; }
+
+.sk-card .sk-chip { opacity: 0; transform: translateY(12px); transition: opacity 0.5s ease, transform 0.5s var(--ease), border-color 0.2s ease, background 0.2s ease; transition-delay: calc(var(--k, 0) * 50ms); }
+.sk-card.seen .sk-chip { opacity: 1; transform: none; }
+.sk-card.seen .sk-chip:hover { transform: translateY(-3px); transition-delay: 0s; }
+
+.h1-b { background-size: 200% auto; animation: shine 9s ease-in-out infinite alternate; }
+@keyframes shine { to { background-position: 100% 0; } }
+
+.marquee-track + .marquee-track { margin-top: 12px; }
+.marquee-track.rev { animation-direction: reverse; animation-duration: 46s; }
+
+.ln { opacity: 0; animation: lineIn 0.5s var(--ease) both; animation-delay: calc(0.7s + var(--n, 0) * 0.28s); }
+@keyframes lineIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+.code-res { margin: 0 20px 14px; padding: 8px 12px; border-radius: 10px; background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0; font-size: 0.76rem; opacity: 0; animation: lineIn 0.5s var(--ease) 3.1s both; }
+.code-res b { color: #34d399; margin-right: 8px; }
