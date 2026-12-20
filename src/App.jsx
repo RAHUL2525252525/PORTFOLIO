@@ -91,6 +91,33 @@ function useHashRoute() {
   return route;
 }
 
+/* ---------- ERROR BOUNDARY ---------- */
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 24, color: "#eef2ff", background: "#090e22", minHeight: "100dvh", fontFamily: "monospace" }}>
+          <h2>App Render Error</h2>
+          <pre style={{ whiteSpace: "pre-wrap", marginTop: 12, color: "#fca5a5" }}>
+            {String(this.state.error && (this.state.error.stack || this.state.error))}
+          </pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 /* ---------- HELPERS ---------- */
 
 function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
@@ -105,15 +132,19 @@ function Reveal({ children, as: Tag = "div", className = "", ...rest }) {
     }
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
           setSeen(true);
           io.disconnect();
         }
       },
-      { threshold: 0.06, rootMargin: "0px 0px -20px 0px" }
+      { threshold: 0.01, rootMargin: "80px 0px 80px 0px" }
     );
     io.observe(el);
-    return () => io.disconnect();
+    const fallback = setTimeout(() => setSeen(true), 1200);
+    return () => {
+      clearTimeout(fallback);
+      io.disconnect();
+    };
   }, []);
 
   return (
@@ -133,6 +164,7 @@ function StarsCanvas() {
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     let w = 0, h = 0, angle = 0, raf = 0, alive = true;
 
@@ -231,29 +263,34 @@ function HeroVideoStage() {
 export default function App() {
   const route = useHashRoute();
   const ProjectPage = hasRoute(route) ? ROUTES[route] : null;
-  if (ProjectPage) return <ProjectPage />;
 
   return (
-    <div className="site editorial-shell">
-      <div className="ambient-shell" aria-hidden="true">
-        <div className="grid-lines" />
-        <StarsCanvas />
-      </div>
-      <SideRail />
-      <div className="main-column">
-        <main>
-          <Hero />
-          <About />
-          <Skills />
-          <Security />
-          <Experience />
-          <Projects />
-          <Education />
-          <Contact />
-        </main>
-        <Footer />
-      </div>
-    </div>
+    <ErrorBoundary>
+      {ProjectPage ? (
+        <ProjectPage />
+      ) : (
+        <div className="site editorial-shell">
+          <div className="ambient-shell" aria-hidden="true">
+            <div className="grid-lines" />
+            <StarsCanvas />
+          </div>
+          <SideRail />
+          <div className="main-column">
+            <main>
+              <Hero />
+              <About />
+              <Skills />
+              <Security />
+              <Experience />
+              <Projects />
+              <Education />
+              <Contact />
+            </main>
+            <Footer />
+          </div>
+        </div>
+      )}
+    </ErrorBoundary>
   );
 }
 
