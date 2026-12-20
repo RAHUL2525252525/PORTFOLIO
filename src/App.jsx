@@ -139,7 +139,7 @@ function useMedia(query) {
   return match;
 }
 
-/* Cursor glow + 3D tilt for any element with class "tilt" (skipped on touch and reduced motion) */
+/* Cursor light + 3D tilt for any element with class "tilt" (skipped on touch and reduced motion) */
 function PointerEffects() {
   useEffect(() => {
     if (window.matchMedia("(hover: none)").matches) return;
@@ -165,10 +165,10 @@ function PointerEffects() {
         const r = el.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5;
         const y = (e.clientY - r.top) / r.height - 0.5;
-        el.style.setProperty("--mx", `${((x + 0.5) * 100).toFixed(1)}%`);
-        el.style.setProperty("--my", `${((y + 0.5) * 100).toFixed(1)}%`);
-        el.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
-        el.style.setProperty("--rx", `${(-y * 9).toFixed(2)}deg`);
+        el.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty("--ry", `${(x * 8).toFixed(2)}deg`);
+        el.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
       });
     };
 
@@ -181,14 +181,34 @@ function PointerEffects() {
   return null;
 }
 
-/* Obsidian backdrop: engineering grid, soft colour glows, cursor light */
+/* Full-site looping video background. If /videos/hero-bg.mp4 is missing, the animated lagoon mesh shows instead. */
 function SiteBackground() {
+  const [videoOn, setVideoOn] = useState(false);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.pause();
+  }, [videoOn]);
+
   return (
     <div className="backdrop" aria-hidden="true">
-      <i className="glow glow-a" />
-      <i className="glow glow-b" />
-      <i className="glow glow-c" />
-      <i className="grid-lines" />
+      <i className="mesh mesh-a" />
+      <i className="mesh mesh-b" />
+      <i className="mesh mesh-c" />
+      <video
+        ref={videoRef}
+        className={`site-video ${videoOn ? "on" : ""}`}
+        src="/videos/hero-bg.mp4"
+        poster="/videos/hero-poster.jpg"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        onCanPlay={() => setVideoOn(true)}
+      />
+      <div className="site-veil" />
       <i className="cursor-light" />
     </div>
   );
@@ -205,11 +225,9 @@ export default function App() {
     <div className="site">
       <SiteBackground />
       <PointerEffects />
-      <Dock />
-      <TopBar />
+      <Nav />
       <main>
         <Hero />
-        <TechStrip />
         <About />
         <Skills />
         <Experience />
@@ -222,7 +240,7 @@ export default function App() {
   );
 }
 
-/* ---------- NAVIGATION (desktop dock + mobile top bar) ---------- */
+/* ---------- FLOATING TOP NAV ---------- */
 
 const NAV_ITEMS = [
   ["home", "Home"],
@@ -234,9 +252,15 @@ const NAV_ITEMS = [
   ["contact", "Contact"],
 ];
 
-function useActiveSection() {
+const goTo = (id) => {
+  if (getHashRoute() === id) scrollToSection(id, true);
+  else window.location.hash = `#${id}`;
+};
+
+function Nav() {
   const [active, setActive] = useState("home");
   const [progress, setProgress] = useState(0);
+  const rowRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -258,60 +282,18 @@ function useActiveSection() {
     };
   }, []);
 
-  return { active, progress };
-}
-
-const goTo = (id) => {
-  if (getHashRoute() === id) scrollToSection(id, true);
-  else window.location.hash = `#${id}`;
-};
-
-function Dock() {
-  const { active, progress } = useActiveSection();
-
-  return (
-    <nav className="dock" aria-label="Main navigation">
-      <button type="button" className="dock-logo" onClick={() => goTo("home")} aria-label="Back to top">
-        R<b>.</b>
-      </button>
-      <div className="dock-items">
-        {NAV_ITEMS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`dock-item ${active === id ? "on" : ""}`}
-            onClick={() => goTo(id)}
-            aria-label={label}
-            aria-current={active === id ? "true" : undefined}
-          >
-            <span className="dock-dot" />
-            <span className="dock-label">{label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="dock-progress" aria-hidden="true">
-        <span style={{ height: `${progress}%` }} />
-      </div>
-    </nav>
-  );
-}
-
-function TopBar() {
-  const { active, progress } = useActiveSection();
-  const rowRef = useRef(null);
-
   useEffect(() => {
     const row = rowRef.current;
     const on = row?.querySelector(".on");
-    if (row && on) row.scrollTo({ left: on.offsetLeft - 70, behavior: "smooth" });
+    if (row && on) row.scrollTo({ left: on.offsetLeft - 60, behavior: "smooth" });
   }, [active]);
 
   return (
-    <header className="topbar">
-      <button type="button" className="topbar-logo" onClick={() => goTo("home")} aria-label="Back to top">
+    <header className="nav">
+      <button type="button" className="nav-logo" onClick={() => goTo("home")} aria-label="Back to top">
         R<b>.</b>
       </button>
-      <nav className="topbar-links" ref={rowRef} aria-label="Main navigation">
+      <nav className="nav-links" ref={rowRef} aria-label="Main navigation">
         {NAV_ITEMS.map(([id, label]) => (
           <button
             key={id}
@@ -324,29 +306,26 @@ function TopBar() {
           </button>
         ))}
       </nav>
-      <span className="topbar-progress" aria-hidden="true" style={{ width: `${progress}%` }} />
+      <span className="nav-progress" aria-hidden="true">
+        <i style={{ width: `${progress}%` }} />
+      </span>
     </header>
   );
 }
 
-/* ---------- HERO ---------- */
+/* ---------- HERO: extruded 3D headline + rotating ring of the Python stack ---------- */
 
-const STACK = [
-  ["Python", "#facc15"],
-  ["FastAPI", "#14b8a6"],
-  ["Django", "#22c55e"],
-  ["React", "#38bdf8"],
-  ["Docker", "#3b82f6"],
-  ["PostgreSQL", "#818cf8"],
-];
-
-const CODE = [
-  [["d", "@router"], ["p", "."], ["f", "get"], ["p", "("], ["s", '"/workouts"'], ["p", ")"]],
-  [["k", "async def "], ["f", "list_workouts"], ["p", "("]],
-  [["p", "    user: User = "], ["f", "Depends"], ["p", "(current_user),"]],
-  [["p", "    db: AsyncSession = "], ["f", "Depends"], ["p", "(get_db),"]],
-  [["p", "):"]],
-  [["k", "    return await "], ["p", "crud.workouts(db, user.id)"]],
+const RING = [
+  ["Python", "#ffd43b", "the language"],
+  ["FastAPI", "#2dd4bf", "async APIs"],
+  ["Django", "#34d399", "REST services"],
+  ["Flask", "#e7e5e4", "lean backends"],
+  ["React", "#67e8f9", "interfaces"],
+  ["Docker", "#60a5fa", "containers"],
+  ["PostgreSQL", "#a5b4fc", "schemas"],
+  ["Redis", "#fb7185", "caching"],
+  ["TensorFlow", "#fdba74", "CNN models"],
+  ["Gemini API", "#c4b5fd", "LLM features"],
 ];
 
 const TYPED = [
@@ -387,8 +366,7 @@ function Typewriter() {
   );
 }
 
-/* Tiltable terminal + architecture scene. Pointer position over the whole scene rotates the stage. */
-function Scene() {
+function Hero() {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -400,8 +378,8 @@ function Scene() {
     const move = (e) => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        el.style.setProperty("--px", (e.clientX / window.innerWidth - 0.5).toFixed(3));
-        el.style.setProperty("--py", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+        el.style.setProperty("--hx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
+        el.style.setProperty("--hy", (e.clientY / window.innerHeight - 0.5).toFixed(3));
       });
     };
     window.addEventListener("mousemove", move, { passive: true });
@@ -412,205 +390,161 @@ function Scene() {
   }, []);
 
   return (
-    <div className="scene" ref={ref}>
-      <div className="stage">
-        <div className="orbit orbit-a" aria-hidden="true" />
-        <div className="orbit orbit-b" aria-hidden="true" />
-
-        <div className="terminal">
-          <div className="term-bar">
-            <i />
-            <i />
-            <i />
-            <span>workouts.py</span>
-          </div>
-          <pre aria-hidden="true">
-            {CODE.map((line, n) => (
-              <div key={n}>
-                <em>{n + 1}</em>
-                {line.map(([cls, text], k) => (
-                  <span key={k} className={`t-${cls}`}>
-                    {text}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </pre>
-          <div className="term-foot">
-            <span className="term-ok">
-              <i />
-              200 OK
-            </span>
-            <span>42 ms</span>
-            <span>uvicorn</span>
-          </div>
-        </div>
-
-        <div className="arch" aria-hidden="true">
-          <span className="arch-node n-react">React</span>
-          <span className="arch-line" />
-          <span className="arch-node n-api">FastAPI</span>
-          <span className="arch-line" />
-          <span className="arch-node n-db">Postgres</span>
-          <span className="arch-node n-cache">Redis</span>
-        </div>
-
-        <div className="status-pill">
+    <section id="home" className="hero" ref={ref}>
+      <div className="wrap hero-inner">
+        <p className="avail">
           <img src="/rahul-profile.jpg" alt="Rahul S" />
           <span>
             <strong>Rahul S</strong>
             <small>
               <i className="pulse" />
-              Open to Python roles
+              Open to Python developer roles
             </small>
           </span>
+        </p>
+
+        <h1>
+          <span className="h1-a">Python products,</span>
+          <span className="h1-b">built end to end.</span>
+        </h1>
+
+        <p className="role-line">
+          Python Full Stack Developer building <Typewriter />
+        </p>
+
+        <p className="hero-lead">
+          I design the database, write the API in FastAPI, Django REST Framework or Flask, build
+          the React.js interface and ship it with Docker and GitHub Actions. I also wire LLM APIs
+          and CNN models into real products.
+        </p>
+
+        <div className="hero-actions">
+          <a className="btn btn-coral" href="#python">
+            Explore Python Projects
+          </a>
+          <a className="btn btn-glass" href="#contact">
+            Contact Me
+          </a>
         </div>
 
-        {STACK.map(([label, color], k) => (
-          <span key={label} className={`badge3d b${k + 1}`} style={{ "--c": color }}>
-            {label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Hero() {
-  return (
-    <section id="home" className="hero">
-      <div className="wrap hero-grid">
-        <div className="hero-copy">
-          <p className="role-badge">
-            <span className="pulse" />
-            Python Full Stack Developer <b>·</b> <Typewriter />
-          </p>
-
-          <h1>
-            Python backends,
-            <br />
-            built and shipped
-            <br />
-            end to end.
-          </h1>
-
-          <p className="hero-lead">
-            I design the database, write the API in FastAPI, Django REST Framework or Flask,
-            build the React.js interface and deploy it with Docker and GitHub Actions. I also
-            wire LLM APIs and CNN models into real products.
-          </p>
-
-          <div className="hero-actions">
-            <a className="btn btn-solid" href="#python">
-              Explore Python Projects
-            </a>
-            <a className="btn btn-ghost" href="#contact">
-              Contact Me
-            </a>
+        <div className="ring3d" aria-hidden="true">
+          <div className="ring-stage">
+            <div className="orb">
+              <img src="/rahul-profile.jpg" alt="" />
+            </div>
+            <div className="ring-spin">
+              {RING.map(([name, color, note], k) => (
+                <div key={name} className="rp" style={{ "--i": k, "--c": color }}>
+                  <span className="rp-dot" />
+                  <strong>{name}</strong>
+                  <small>{note}</small>
+                  <i className="rp-bar" />
+                </div>
+              ))}
+            </div>
           </div>
-
-          <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
         </div>
 
-        <Scene />
+        <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
       </div>
     </section>
   );
 }
 
-const MARQUEE = [
-  "Python", "FastAPI", "Django REST", "Flask", "React.js", "TypeScript", "Tailwind CSS",
-  "PostgreSQL", "MySQL", "Redis", "Celery", "Docker", "GitHub Actions", "Pytest", "TensorFlow", "Gemini API",
+/* ---------- SECTION HEADER ---------- */
+
+function Head({ title, intro }) {
+  return (
+    <Reveal className="head">
+      <h2>{title}</h2>
+      {intro && <p>{intro}</p>}
+    </Reveal>
+  );
+}
+
+/* ---------- ABOUT: statement, flip stats, deployment pipeline ---------- */
+
+const STATS = [
+  { big: "8.00", label: "CGPA", back: "B.E. in Computer Science & Engineering, ACS College of Engineering, 2026." },
+  { big: "3", label: "Internships", back: "AppMind AI for Python full stack, and two at Knowx Innovations for AI & data science." },
+  { big: "90%", label: "CNN accuracy", back: "Validation accuracy of my Plant Disease Detection model, trained on a 1.5 GB leaf dataset." },
+  { big: "8", label: "Deployed apps", back: "Six Python and AI products, plus two Java builds, all live on Render, Vercel or Streamlit." },
 ];
 
-function TechStrip() {
+function FlipStat({ big, label, back }) {
+  const [on, setOn] = useState(false);
   return (
-    <div className="strip" aria-hidden="true">
-      <div className="strip-track">
-        {[...MARQUEE, ...MARQUEE].map((item, i) => (
-          <span key={`${item}-${i}`}>{item}</span>
-        ))}
-      </div>
-    </div>
+    <button type="button" className={`flip ${on ? "on" : ""}`} onClick={() => setOn((v) => !v)} aria-pressed={on} aria-label={`${big} ${label}. Tap for details.`}>
+      <span className="flip-in">
+        <span className="flip-face flip-front">
+          <strong>{big}</strong>
+          <em>{label}</em>
+        </span>
+        <span className="flip-face flip-back">
+          <span>{back}</span>
+        </span>
+      </span>
+    </button>
   );
 }
 
-/* ---------- SECTION SHELL (sticky title on the left) ---------- */
-
-function Section({ id, title, intro, wide = false, children }) {
-  return (
-    <section id={id} className={`sec ${wide ? "sec-wide" : ""}`}>
-      <div className="wrap sec-grid">
-        <Reveal className="sec-head">
-          <h2>{title}</h2>
-          {intro && <p>{intro}</p>}
-        </Reveal>
-        <div className="sec-body">{children}</div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- ABOUT (bento) ---------- */
+const PIPE = ["Schema", "API", "React UI", "Docker", "CI/CD", "Live URL"];
 
 function About() {
   return (
-    <Section id="about" title="About me" intro="Python first. I like owning a product from schema to live URL.">
-      <div className="bento">
-        <Reveal className="bento-card bento-lead tilt">
-          <p className="lead">
-            I'm a Computer Science graduate who builds complete web applications in Python,
-            from relational schema design to containerised cloud deployment.
-          </p>
-          <p>
-            My daily stack is FastAPI, Django REST Framework and Flask on the backend,
-            React.js with TypeScript and Tailwind CSS on the front, and PostgreSQL, MySQL and
-            Redis underneath. I test with Pytest, secure APIs with JWT and Google OAuth, and
-            ship through GitHub Actions to Render and Vercel.
-          </p>
-          <p>
-            During my internship at MR. TECHLAB LLP (AppMind AI) I built and deployed ResumeIQ
-            and the Digital Marketing Analytics Dashboard, integrated Groq and Gemini APIs, and
-            packaged an Android APK. My B.E. major project, Plant Disease Detection, is a CNN
-            with 90% validation accuracy.
-          </p>
-        </Reveal>
+    <section id="about" className="sec">
+      <div className="wrap">
+        <Head title="About me" intro="Python first. I like owning a product from schema to live URL." />
 
-        <Reveal className="bento-card bento-num tilt">
-          <strong>8.00</strong>
-          <span>CGPA, B.E. CSE 2026</span>
-        </Reveal>
-        <Reveal className="bento-card bento-num gold tilt">
-          <strong>3</strong>
-          <span>internships completed</span>
-        </Reveal>
-        <Reveal className="bento-card bento-num indigo tilt">
-          <strong>90%</strong>
-          <span>CNN validation accuracy</span>
-        </Reveal>
-        <Reveal className="bento-card bento-wide tilt">
-          <strong>End-to-end Python cloud deployment</strong>
-          <span>Schema, API, React UI, Docker image, CI/CD and a live URL on Render or Vercel.</span>
-          <div className="pipe" aria-hidden="true">
-            <i>Schema</i>
-            <i>API</i>
-            <i>UI</i>
-            <i>Docker</i>
-            <i>CI/CD</i>
-            <i>Live</i>
+        <div className="about-grid">
+          <Reveal className="about-copy">
+            <p className="about-lead">
+              I'm a Computer Science graduate who builds complete web applications in Python,
+              from relational schema design to containerised cloud deployment.
+            </p>
+            <p>
+              My daily stack is FastAPI, Django REST Framework and Flask on the backend, React.js
+              with TypeScript and Tailwind CSS on the front, and PostgreSQL, MySQL and Redis
+              underneath. I test with Pytest, secure APIs with JWT and Google OAuth, and ship
+              through GitHub Actions to Render and Vercel.
+            </p>
+            <p>
+              During my internship at MR. TECHLAB LLP (AppMind AI) I built and deployed ResumeIQ
+              and the Digital Marketing Analytics Dashboard, integrated Groq and Gemini APIs, and
+              packaged an Android APK. My B.E. major project, Plant Disease Detection, is a CNN
+              with 90% validation accuracy.
+            </p>
+          </Reveal>
+
+          <Reveal className="flip-grid">
+            {STATS.map((s) => (
+              <FlipStat key={s.label} {...s} />
+            ))}
+          </Reveal>
+        </div>
+
+        <Reveal className="pipeline tilt">
+          <div className="pipeline-copy">
+            <h3>End-to-end Python cloud deployment</h3>
+            <p>Every project here goes from an empty schema to a live URL that you can open.</p>
           </div>
+          <ol className="pipe-steps">
+            {PIPE.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
         </Reveal>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ---------- SKILLS ---------- */
+/* ---------- SKILLS: tabbed stack explorer ---------- */
 
 const SKILL_GROUPS = [
-  { title: "Languages", note: "What I write every day.", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"], hot: true },
-  { title: "Backend and testing", note: "APIs that are fast, async and tested.", items: ["FastAPI", "Django REST Framework", "Flask", "Streamlit", "RESTful APIs", "Celery", "Pytest"], hot: true },
-  { title: "AI and machine learning", note: "Models and LLM integrations.", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"], hot: true },
+  { title: "Languages", note: "What I write every day.", items: ["Python", "SQL", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3"] },
+  { title: "Backend and testing", note: "APIs that are fast, async and tested.", items: ["FastAPI", "Django REST Framework", "Flask", "Streamlit", "RESTful APIs", "Celery", "Pytest"] },
+  { title: "AI and machine learning", note: "Models and LLM integrations.", items: ["TensorFlow", "Keras", "CNN", "VGG16", "OpenCV", "Pandas", "Gemini API", "Groq API", "OpenRouter API"] },
   { title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: ["PostgreSQL", "MySQL", "Redis", "Firebase", "Schema Design", "Deep SQL Querying", "JWT Authentication", "Google OAuth"] },
   { title: "Frontend", note: "Responsive React interfaces.", items: ["React.js", "Tailwind CSS", "Node.js", "Responsive Web Design"] },
   { title: "DevOps and tools", note: "From commit to live deployment.", items: ["Docker", "Git", "GitHub Actions (CI/CD)", "Render", "Vercel", "Postman", "Android Studio (APK)"] },
@@ -618,26 +552,49 @@ const SKILL_GROUPS = [
 ];
 
 function Skills() {
+  const [tab, setTab] = useState(0);
+  const group = SKILL_GROUPS[tab];
+
   return (
-    <Section id="skills" title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it.">
-      <div className="skill-grid">
-        {SKILL_GROUPS.map((group) => (
-          <Reveal key={group.title} className={`skill-card tilt ${group.hot ? "hot" : ""}`}>
+    <section id="skills" className="sec">
+      <div className="wrap">
+        <Head title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it." />
+
+        <Reveal className="skills">
+          <div className="skill-tabs" role="tablist" aria-label="Skill groups">
+            {SKILL_GROUPS.map((g, i) => (
+              <button
+                key={g.title}
+                type="button"
+                role="tab"
+                aria-selected={tab === i}
+                className={tab === i ? "on" : ""}
+                onClick={() => setTab(i)}
+              >
+                {g.title}
+                <span>{g.items.length}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="skill-panel tilt" key={group.title} role="tabpanel">
             <h3>{group.title}</h3>
             <p>{group.note}</p>
-            <div className="chips">
-              {group.items.map((skill) => (
-                <span key={skill}>{skill}</span>
+            <div className="skill-cloud">
+              {group.items.map((skill, i) => (
+                <span key={skill} style={{ "--d": `${i * 55}ms` }}>
+                  {skill}
+                </span>
               ))}
             </div>
-          </Reveal>
-        ))}
+          </div>
+        </Reveal>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ---------- EXPERIENCE (timeline) ---------- */
+/* ---------- EXPERIENCE: sticky stacking cards ---------- */
 
 const EXPERIENCES = [
   {
@@ -672,29 +629,31 @@ const EXPERIENCES = [
 
 function Experience() {
   return (
-    <Section id="experience" title="Experience" intro="Where I learned to build, in order.">
-      <ol className="timeline">
-        {EXPERIENCES.map((item) => (
-          <Reveal as="li" key={item.date} className="tl-item">
-            <span className="tl-node" aria-hidden="true" />
-            <div className="tl-card tilt">
-              <span className="tl-date">{item.date}</span>
-              <h3>{item.role}</h3>
-              <p className="tl-company">{item.company}</p>
+    <section id="experience" className="sec">
+      <div className="wrap">
+        <Head title="Experience" intro="Where I learned to build. Scroll and the newest card slides over the older ones." />
+        <div className="xp-stack">
+          {EXPERIENCES.map((item, i) => (
+            <article key={item.date} className="xp-card" style={{ "--i": i }}>
+              <header>
+                <span className="xp-date">{item.date}</span>
+                <h3>{item.role}</h3>
+                <p>{item.company}</p>
+              </header>
               <ul>
                 {item.points.map((p) => (
                   <li key={p}>{p}</li>
                 ))}
               </ul>
-            </div>
-          </Reveal>
-        ))}
-      </ol>
-    </Section>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
-/* ---------- PROJECTS (3D card deck, one at a time) ---------- */
+/* ---------- PROJECTS (3D coverflow, one at a time) ---------- */
 
 const PROJECTS = [
   {
@@ -851,113 +810,115 @@ function Projects() {
   };
 
   return (
-    <Section
-      id="projects"
-      wide
-      title="Projects"
-      intro="Six Python and AI apps first, with two Java builds on the side. Swipe, drag or use the arrows to move through the deck."
-    >
-      <div className="filters" role="tablist" aria-label="Filter projects">
-        {ROLE_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={tab.id === role}
-            className={`filter ${tab.id === role ? "on" : ""}`}
-            onClick={() => selectRole(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <section id="projects" className="sec sec-projects">
+      <div className="wrap">
+        <Head
+          title="Projects"
+          intro="Six Python and AI apps first, with two Java builds on the side. Swipe, drag or use the arrows to move to the next one."
+        />
 
-      <div
-        className="carousel"
-        tabIndex={0}
-        onKeyDown={onKey}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onPointerLeave={onUp}
-        aria-roledescription="carousel"
-        aria-label="Projects"
-      >
-        <div className="car-track" style={{ transform: `translateX(${dragX}px)`, transition: drag.current.on ? "none" : undefined }}>
-          {list.map((project, i) => {
-            let off = i - safe;
-            if (off > n / 2) off -= n;
-            if (off < -n / 2) off += n;
-            const abs = Math.abs(off);
-            const style = {
-              transform: `translate3d(${off * 64}%, 0, ${-abs * 170}px) rotateY(${-off * 30}deg) scale(${1 - abs * 0.06})`,
-              opacity: abs === 0 ? 1 : abs === 1 ? 0.5 : 0,
-              zIndex: 10 - abs,
-              pointerEvents: abs > 1 ? "none" : "auto",
-            };
-            return (
-              <article
-                key={project.id}
-                className={`slide ${off === 0 ? "current" : ""}`}
-                style={style}
-                onClick={() => clickSlide(project, i)}
-                aria-hidden={off !== 0}
-              >
-                {project.image ? (
-                  <img src={project.image} alt={project.title} draggable="false" />
-                ) : (
-                  <div className="slide-empty">{project.title}</div>
-                )}
-                <div className="slide-shade" />
-                <span className="slide-tag">{project.label}</span>
-                <h3 className="slide-title">{project.title}</h3>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="car-controls">
-        <button type="button" className="car-btn" onClick={() => go(-1)} aria-label="Previous project">
-          &#8592;
-        </button>
-        <div className="car-meter" aria-hidden="true">
-          <span style={{ width: `${((safe + 1) / n) * 100}%` }} />
-        </div>
-        <span className="car-count">
-          {String(safe + 1).padStart(2, "0")} of {String(n).padStart(2, "0")}
-        </span>
-        <button type="button" className="car-btn" onClick={() => go(1)} aria-label="Next project">
-          &#8594;
-        </button>
-      </div>
-
-      <div className="detail" key={active.id}>
-        <div className="detail-main">
-          <p className="detail-label">{active.label}</p>
-          <h3>{active.title}</h3>
-          <p className="detail-note">{active.note}</p>
-          <div className="detail-actions">
-            {active.live && (
-              <a className="btn btn-solid" href={active.live} target="_blank" rel="noopener noreferrer">
-                Live Demo
-              </a>
-            )}
-            {hasRoute(active.id) && (
-              <button type="button" className="btn btn-ghost" onClick={() => openProject(active.id)}>
-                Case Study
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="chips">
-          {active.tech.map((t) => (
-            <span key={t}>{t}</span>
+        <div className="filters" role="tablist" aria-label="Filter projects">
+          {ROLE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={tab.id === role}
+              className={`filter ${tab.id === role ? "on" : ""}`}
+              onClick={() => selectRole(tab.id)}
+            >
+              {tab.label}
+            </button>
           ))}
         </div>
+
+        <div
+          className="carousel"
+          tabIndex={0}
+          onKeyDown={onKey}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          onPointerLeave={onUp}
+          aria-roledescription="carousel"
+          aria-label="Projects"
+        >
+          <div className="car-track" style={{ transform: `translateX(${dragX}px)`, transition: drag.current.on ? "none" : undefined }}>
+            {list.map((project, i) => {
+              let off = i - safe;
+              if (off > n / 2) off -= n;
+              if (off < -n / 2) off += n;
+              const abs = Math.abs(off);
+              const style = {
+                transform: `translate3d(${off * 64}%, 0, ${-abs * 170}px) rotateY(${-off * 30}deg) scale(${1 - abs * 0.06})`,
+                opacity: abs === 0 ? 1 : abs === 1 ? 0.55 : 0,
+                zIndex: 10 - abs,
+                pointerEvents: abs > 1 ? "none" : "auto",
+              };
+              return (
+                <article
+                  key={project.id}
+                  className={`slide ${off === 0 ? "current" : ""}`}
+                  style={style}
+                  onClick={() => clickSlide(project, i)}
+                  aria-hidden={off !== 0}
+                >
+                  {project.image ? (
+                    <img src={project.image} alt={project.title} draggable="false" />
+                  ) : (
+                    <div className="slide-empty">{project.title}</div>
+                  )}
+                  <div className="slide-shade" />
+                  <span className="slide-tag">{project.label}</span>
+                  <h3 className="slide-title">{project.title}</h3>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="car-controls">
+          <button type="button" className="car-btn" onClick={() => go(-1)} aria-label="Previous project">
+            &#8592;
+          </button>
+          <div className="car-meter" aria-hidden="true">
+            <span style={{ width: `${((safe + 1) / n) * 100}%` }} />
+          </div>
+          <span className="car-count">
+            {String(safe + 1).padStart(2, "0")} of {String(n).padStart(2, "0")}
+          </span>
+          <button type="button" className="car-btn" onClick={() => go(1)} aria-label="Next project">
+            &#8594;
+          </button>
+        </div>
+
+        <div className="detail" key={active.id}>
+          <div className="detail-main">
+            <p className="detail-label">{active.label}</p>
+            <h3>{active.title}</h3>
+            <p className="detail-note">{active.note}</p>
+            <div className="detail-actions">
+              {active.live && (
+                <a className="btn btn-coral" href={active.live} target="_blank" rel="noopener noreferrer">
+                  Open live demo
+                </a>
+              )}
+              {hasRoute(active.id) && (
+                <button type="button" className="btn btn-glass" onClick={() => openProject(active.id)}>
+                  Read the case study
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="chips">
+            {active.tech.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -1139,30 +1100,38 @@ function CertificateBook() {
 
 function Education() {
   return (
-    <Section id="education" title="Education and certificates" intro="Diploma first, then engineering.">
-      <div className="edu-grid">
-        <Reveal className="edu-card tilt">
-          <span className="edu-year">2023 to 2026</span>
-          <h3>B.E. in Computer Science & Engineering</h3>
-          <p>ACS College of Engineering, Bengaluru</p>
-          <strong>CGPA 8.00 / 10</strong>
-        </Reveal>
-        <Reveal className="edu-card tilt">
-          <span className="edu-year">2020 to 2023</span>
-          <h3>Diploma in Computer Science</h3>
-          <p>PVP Polytechnic, Bengaluru</p>
-          <strong>First Class with Distinction</strong>
-        </Reveal>
-        {CERTIFICATIONS.map((c) => (
-          <Reveal key={c.title} className="edu-card cert tilt">
-            <span className="edu-year">{c.issuer}</span>
-            <h3>{c.title}</h3>
-            <p>{c.text}</p>
+    <section id="education" className="sec">
+      <div className="wrap">
+        <Head title="Education and certificates" intro="Diploma first, then engineering." />
+
+        <div className="edu-split">
+          <Reveal className="edu-main tilt">
+            <span className="edu-year">2023 to 2026</span>
+            <h3>B.E. in Computer Science & Engineering</h3>
+            <p>ACS College of Engineering, Bengaluru</p>
+            <strong>CGPA 8.00 / 10</strong>
           </Reveal>
-        ))}
+
+          <div className="edu-side">
+            <Reveal className="edu-row">
+              <span className="edu-year">2020 to 2023</span>
+              <h3>Diploma in Computer Science</h3>
+              <p>PVP Polytechnic, Bengaluru</p>
+              <strong>First Class with Distinction</strong>
+            </Reveal>
+            {CERTIFICATIONS.map((c) => (
+              <Reveal key={c.title} className="edu-row">
+                <span className="edu-year">{c.issuer}</span>
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+
+        <CertificateBook />
       </div>
-      <CertificateBook />
-    </Section>
+    </section>
   );
 }
 
@@ -1185,48 +1154,54 @@ function Icon({ name }) {
   );
 }
 
+const EMAIL = "srinivasrahul838@gmail.com";
+
 const CONTACT_LINKS = [
-  { icon: "mail", label: "Email", value: "srinivasrahul838@gmail.com", href: "mailto:srinivasrahul838@gmail.com", tone: "#6366f1" },
-  { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", tone: "#3b82f6", external: true },
-  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", tone: "#8b8fb8", external: true },
-  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886", tone: "#facc15" },
+  { icon: "linkedin", label: "LinkedIn", value: "rahul-s-6460b1238", href: "https://www.linkedin.com/in/rahul-s-6460b1238", external: true },
+  { icon: "github", label: "GitHub", value: "RAHUL2525252525", href: "https://github.com/RAHUL2525252525", external: true },
+  { icon: "phone", label: "Phone", value: "+91 73376 34886", href: "tel:+917337634886" },
 ];
 
 function Contact() {
   return (
-    <section id="contact" className="contact">
+    <section id="contact" className="sec contact">
       <div className="wrap">
-        <Reveal className="contact-card">
-          <div className="contact-copy">
-            <h2>Have a Python project or role in mind?</h2>
-            <p>I'm open to Python developer and backend roles. Send a note and I'll reply quickly.</p>
-            <span className="contact-where">
-              <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS.pin}</svg>
-              Bengaluru, Karnataka
-            </span>
-          </div>
+        <Reveal className="contact-card tilt">
+          <h2>Have a Python project or role in mind?</h2>
+          <p>I'm open to Python developer and backend roles. Send a note and I'll reply quickly.</p>
 
-          <div className="contact-links">
+          <a className="mail-big" href={`mailto:${EMAIL}`}>
+            <span className="c-ico">
+              <Icon name="mail" />
+            </span>
+            <strong>{EMAIL}</strong>
+            <span className="c-go">
+              <Icon name="arrow" />
+            </span>
+          </a>
+
+          <div className="contact-row">
             {CONTACT_LINKS.map((c) => (
               <a
                 key={c.label}
-                className="c-link"
+                className="c-pill"
                 href={c.href}
                 {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                style={{ "--tone": c.tone }}
               >
-                <span className="c-ico">
-                  <Icon name={c.icon} />
-                </span>
-                <span className="c-text">
-                  <span>{c.label}</span>
-                  <strong>{c.value}</strong>
-                </span>
-                <span className="c-go">
-                  <Icon name="arrow" />
+                <Icon name={c.icon} />
+                <span>
+                  <small>{c.label}</small>
+                  {c.value}
                 </span>
               </a>
             ))}
+            <span className="c-pill c-where">
+              <Icon name="pin" />
+              <span>
+                <small>Based in</small>
+                Bengaluru, Karnataka
+              </span>
+            </span>
           </div>
         </Reveal>
       </div>
