@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap");
 
 /* =========================================================
-   TOKENS  (Lagoon & Coral: deep teal water, sea-glass, sand and coral light)
+   TOKENS
    ========================================================= */
 
 :root {
@@ -252,7 +252,7 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
 .xp-card li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 10px var(--coral); }
 
 /* =========================================================
-   PROJECTS: 3D COVERFLOW CAROUSEL (unchanged design, recoloured)
+   PROJECTS: 3D COVERFLOW CAROUSEL (unchanged design)
    ========================================================= */
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -305,7 +305,7 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
 .edu-row p { margin-top: 6px; color: var(--ink-2); font-size: 0.92rem; }
 .edu-row strong { display: block; margin-top: 8px; color: var(--sand); font-family: var(--display); font-size: 0.98rem; }
 
-/* certificates: lagoon hardcover with coral foil, cream pages */
+/* certificates book */
 .certs { margin-top: 64px; }
 .certs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
 .certs-head h3 { font-size: 1.7rem; font-weight: 800; color: #fff; }
@@ -539,4 +539,114 @@ a.c-pill:hover { transform: translateY(-4px); border-color: var(--sea); backgrou
   .reveal { opacity: 1; transform: none; }
   .ring-stage, .hero h1 { transform: none; }
   .cursor-light { display: none; }
+}
+
+/* =========================================================
+   SPACE THEME (deep void, violet and cyan light)
+   Everything below overrides colours above and adds the
+   starfield, black hole hero and security section.
+   The projects carousel layout is not changed.
+   ========================================================= */
+
+:root {
+  --bg: #030014;
+  --deep: #0a0524;
+  --glass: rgba(10, 5, 40, 0.55);
+  --glass-2: rgba(180, 160, 255, 0.07);
+  --ink: #f4f0ff;
+  --ink-2: rgba(244, 240, 255, 0.82);
+  --muted: rgba(244, 240, 255, 0.6);
+  --line: rgba(160, 140, 255, 0.22);
+
+  --coral: #a78bfa;
+  --coral-deep: #7c3aed;
+  --sea: #22d3ee;
+  --sand: #c4b5fd;
+
+  --grad: linear-gradient(90deg, #a855f7 0%, #22d3ee 100%);
+  --paper: #0d0830;
+  --sky: rgba(34, 211, 238, 0.14);
+}
+
+::selection { background: #7042f8; color: #fff; }
+::-webkit-scrollbar-thumb { background: #3b2a8f; }
+
+/* backdrop: stars on top of a violet mesh */
+.stars-canvas { position: absolute; inset: 0; }
+.mesh-a { background: #4c1d95; opacity: 0.45; }
+.mesh-b { background: #7042f8; opacity: 0.22; }
+.mesh-c { background: #0891b2; opacity: 0.2; }
+.site-veil { background: radial-gradient(70% 60% at 85% 0%, rgba(112, 66, 248, 0.2), transparent 70%), linear-gradient(180deg, rgba(3, 0, 20, 0.35) 0%, rgba(3, 0, 20, 0.55) 60%, rgba(3, 0, 20, 0.75) 100%); }
+.cursor-light { background: radial-gradient(circle, rgba(112, 66, 248, 0.22), transparent 65%); }
+
+/* nav */
+.nav { background: rgba(3, 0, 20, 0.6); box-shadow: 0 8px 32px rgba(42, 14, 97, 0.5); border-color: rgba(112, 66, 248, 0.4); }
+.nav-logo { color: #fff; background: linear-gradient(135deg, #7042f8, #22d3ee); }
+.nav-logo b { color: #0b0620; }
+.nav-links button.on { background: #7042f8; color: #fff; }
+
+/* buttons and chips */
+.btn-coral { background: linear-gradient(135deg, #7042f8, #a855f7 55%, #22d3ee); color: #fff; box-shadow: 0 12px 34px rgba(112, 66, 248, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.btn-coral:hover { box-shadow: 0 18px 44px rgba(112, 66, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.filter.on, .car-btn:hover:not(:disabled), .gallery-arrow:hover:not(:disabled), .section-kicker span, .project-detail-links a { background: #7042f8; border-color: #7042f8; color: #fff; }
+.project-detail-links a.secondary { background: var(--glass-2); border: 1px solid var(--line); }
+.mail-big { background: linear-gradient(135deg, #7042f8, #a855f7 60%, #22d3ee); color: #fff; box-shadow: 0 18px 50px rgba(112, 66, 248, 0.4); }
+.mail-big .c-ico { background: #030014; color: #22d3ee; }
+.xp-date, .pipe-steps li:last-child { background: rgba(112, 66, 248, 0.2); border-color: rgba(112, 66, 248, 0.6); color: #c4b5fd; }
+.pg-cap a { color: #6d28d9; }
+
+/* hero: black hole + extruded headline in violet and cyan */
+.hero { padding-top: 150px; }
+.bh { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bh-fallback { position: absolute; left: 50%; top: -180px; width: min(1100px, 130vw); height: 520px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, #030014 52%, #22d3ee 58%, #7042f8 66%, rgba(112, 66, 248, 0.25) 80%, transparent 100%); filter: blur(6px); animation: bhpulse 7s ease-in-out infinite alternate; }
+@keyframes bhpulse { to { transform: translateX(-50%) scale(1.06); opacity: 0.85; } }
+.bh-video { position: absolute; left: 0; top: -340px; width: 100%; height: 100%; object-fit: cover; transform: rotate(180deg); opacity: 0; transition: opacity 1.4s ease; }
+.bh-video.on { opacity: 1; }
+.bh::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, #030014 100%); }
+
+.h1-a { color: #f4f0ff; text-shadow: 0 0.012em 0 #d9ccff, 0 0.024em 0 #bba6ff, 0 0.036em 0 #9a80f8, 0 0.048em 0 #7c5ff0, 0 0.06em 0 #6246d0, 0 0.072em 0 #4a33a3, 0 0.084em 0 #352378, 0 0.22em 0.3em rgba(0, 0, 0, 0.55); }
+.h1-b { color: #8cecfb; text-shadow: 0 0.012em 0 #5fe0f5, 0 0.024em 0 #3fc8e2, 0 0.036em 0 #2aa9c4, 0 0.048em 0 #1f879f, 0 0.06em 0 #176a7f, 0 0.072em 0 #115064, 0 0.084em 0 #0b3947, 0 0.22em 0.3em rgba(0, 0, 0, 0.55); }
+.orb::before { background: conic-gradient(from 0deg, #22d3ee, #a855f7, #7042f8, #22d3ee); box-shadow: 0 0 80px rgba(112, 66, 248, 0.55); }
+
+/* about flip cards */
+.flip-front { background: linear-gradient(155deg, rgba(34, 211, 238, 0.22), rgba(10, 5, 40, 0.75) 60%); }
+.flip:nth-child(2) .flip-front { background: linear-gradient(155deg, rgba(168, 85, 247, 0.28), rgba(10, 5, 40, 0.75) 60%); }
+.flip:nth-child(3) .flip-front { background: linear-gradient(155deg, rgba(112, 66, 248, 0.3), rgba(10, 5, 40, 0.75) 60%); }
+.flip:nth-child(4) .flip-front { background: linear-gradient(155deg, rgba(196, 181, 253, 0.22), rgba(10, 5, 40, 0.75) 60%); }
+.flip-back { background: linear-gradient(155deg, #7042f8, #22d3ee); color: #fff; }
+
+/* experience, education, contact, certificates */
+.xp-card { background: linear-gradient(160deg, rgba(20, 10, 62, 0.95), rgba(5, 2, 28, 0.97)); }
+.xp-card::before { background: linear-gradient(#22d3ee, #a855f7, #7042f8); }
+.xp-card li::before { background: #22d3ee; box-shadow: 0 0 10px #22d3ee; }
+.edu-main { background: linear-gradient(160deg, rgba(112, 66, 248, 0.28), rgba(10, 5, 40, 0.8) 62%); border-color: rgba(112, 66, 248, 0.5); }
+.contact-card { background: linear-gradient(160deg, rgba(14, 7, 50, 0.94), rgba(3, 0, 20, 0.96)) padding-box, var(--grad) border-box; }
+.contact-card::before { background: radial-gradient(circle, rgba(112, 66, 248, 0.38), transparent 68%); }
+.book::before { background: linear-gradient(150deg, #231060, #0a0524); border-color: rgba(112, 66, 248, 0.55); box-shadow: 0 40px 70px rgba(0, 0, 0, 0.6), 0 0 0 3px #0a0524; }
+.pg-cover { background: radial-gradient(circle at 85% 8%, rgba(112, 66, 248, 0.4), transparent 48%), linear-gradient(150deg, #231060, #0a0524 78%); }
+.pg-cover h4 { background: linear-gradient(180deg, #e9e2ff, #22d3ee); -webkit-background-clip: text; background-clip: text; }
+.pg-logo { border-color: #7042f8; box-shadow: 0 0 26px rgba(112, 66, 248, 0.45); }
+.pg-logo b { color: #22d3ee; }
+
+/* performance and security section */
+.sec-security { position: relative; isolation: isolate; text-align: center; padding-bottom: 60px; }
+.sec-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; z-index: -1; pointer-events: none; }
+.sec-title { font-size: clamp(2.2rem, 5.4vw, 3.6rem); font-weight: 600; color: #e5e7eb; }
+.sec-title span { background: linear-gradient(90deg, #a855f7, #22d3ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.sec-caption { margin-top: 10px; color: var(--muted); font-family: var(--mono); font-size: 0.92rem; }
+
+.lock { position: relative; width: 84px; height: 110px; margin: 40px auto 0; cursor: pointer; outline-offset: 10px; }
+.lock-shackle { position: absolute; left: 50%; top: 0; width: 46px; height: 50px; margin-left: -23px; border: 8px solid #c4b5fd; border-bottom: 0; border-radius: 26px 26px 0 0; transition: transform 0.35s var(--spring); }
+.lock-body { position: absolute; left: 0; bottom: 0; width: 84px; height: 62px; border-radius: 14px; background: linear-gradient(160deg, #7042f8, #22d3ee); box-shadow: 0 0 50px rgba(112, 66, 248, 0.55); }
+.lock-body::after { content: ""; position: absolute; left: 50%; top: 18px; width: 12px; height: 24px; margin-left: -6px; border-radius: 6px; background: #030014; }
+.lock:hover .lock-shackle, .lock:focus-visible .lock-shackle { transform: translateY(-14px); }
+
+.sec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 44px; text-align: left; }
+.sec-card { padding: 24px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.sec-card h3 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+.sec-card p { margin-top: 8px; color: var(--ink-2); font-size: 0.92rem; line-height: 1.65; }
+
+@media (max-width: 600px) {
+  .hero { padding-top: 110px; }
+  .bh-fallback { top: -120px; height: 360px; }
 }
