@@ -217,7 +217,7 @@ h1, h2, h3, h4 { font-family: var(--display); line-height: 1.05; letter-spacing:
 @keyframes flow { to { background-position: -200% 0; } }
 
 /* =========================================================
-   SKILLS (tabbed explorer)
+   SKILLS (old tab styles kept harmlessly; new tiles are at the bottom)
    ========================================================= */
 
 .skills { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: stretch; }
@@ -544,7 +544,7 @@ a.c-pill:hover { transform: translateY(-4px); border-color: var(--sea); backgrou
 /* =========================================================
    SPACE THEME (deep void, violet and cyan light)
    Everything below overrides colours above and adds the
-   starfield, black hole hero and security section.
+   starfield, black hole hero, skills tiles and security section.
    The projects carousel layout is not changed.
    ========================================================= */
 
@@ -635,16 +635,34 @@ a.c-pill:hover { transform: translateY(-4px); border-color: var(--sea); backgrou
 .sec-title span { background: linear-gradient(90deg, #a855f7, #22d3ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .sec-caption { margin-top: 10px; color: var(--muted); font-family: var(--mono); font-size: 0.92rem; }
 
-.lock { position: relative; width: 84px; height: 110px; margin: 40px auto 0; cursor: pointer; outline-offset: 10px; }
-.lock-shackle { position: absolute; left: 50%; top: 0; width: 46px; height: 50px; margin-left: -23px; border: 8px solid #c4b5fd; border-bottom: 0; border-radius: 26px 26px 0 0; transition: transform 0.35s var(--spring); }
-.lock-body { position: absolute; left: 0; bottom: 0; width: 84px; height: 62px; border-radius: 14px; background: linear-gradient(160deg, #7042f8, #22d3ee); box-shadow: 0 0 50px rgba(112, 66, 248, 0.55); }
-.lock-body::after { content: ""; position: absolute; left: 50%; top: 18px; width: 12px; height: 24px; margin-left: -6px; border-radius: 6px; background: #030014; }
-.lock:hover .lock-shackle, .lock:focus-visible .lock-shackle { transform: translateY(-14px); }
-
 .sec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 44px; text-align: left; }
 .sec-card { padding: 24px; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .sec-card h3 { font-size: 1.15rem; font-weight: 700; color: #fff; }
 .sec-card p { margin-top: 8px; color: var(--ink-2); font-size: 0.92rem; line-height: 1.65; }
+
+/* lock made from the repo's lock images */
+.lock { display: flex; flex-direction: column; align-items: center; width: 100px; margin: 36px auto 0; cursor: pointer; outline-offset: 10px; }
+.lock img { height: auto; }
+.lock-top { width: 50px; transform: translateY(20px); transition: transform 0.2s ease; }
+.lock-main { width: 70px; position: relative; z-index: 1; }
+.lock:hover .lock-top, .lock:focus-visible .lock-top { transform: translateY(44px); }
+
+/* skills: icon tiles over the skills video */
+.sec-skills { position: relative; isolation: isolate; overflow: clip; }
+.skills-video { opacity: 0.3; }
+.sgroup + .sgroup { margin-top: 44px; }
+.sgroup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 16px; }
+.sgroup-head h3 { font-size: clamp(1.3rem, 2.4vw, 1.8rem); font-weight: 700; color: #fff; }
+.sgroup-head p { color: var(--muted); font-size: 0.92rem; }
+.srow { display: flex; flex-wrap: wrap; gap: 14px; }
+.stile { width: 128px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px 14px; text-align: center; border-radius: var(--r-md); background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); animation: tileIn 0.6s var(--spring) both; animation-delay: var(--d); transition: transform 0.3s var(--spring), border-color 0.25s ease, box-shadow 0.25s ease; }
+.stile:hover { transform: translateY(-6px) scale(1.05); border-color: #7042f8; box-shadow: 0 0 34px rgba(112, 66, 248, 0.45); }
+.stile-art { width: 56px; height: 56px; display: grid; place-items: center; }
+.stile-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.stile-art b { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: linear-gradient(135deg, #7042f8, #22d3ee); font-family: var(--display); font-size: 1.5rem; color: #fff; box-shadow: 0 0 24px rgba(112, 66, 248, 0.5); }
+.stile-name { font-size: 0.8rem; font-weight: 600; line-height: 1.25; color: var(--ink-2); overflow-wrap: anywhere; }
+@keyframes tileIn { from { opacity: 0; transform: translateY(20px) scale(0.85); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .stile { width: calc(50% - 7px); } }
 
 @media (max-width: 600px) {
   .hero { padding-top: 110px; }
