@@ -343,13 +343,13 @@ function Nav() {
 const S = (name, file) => ({ name, file });
 
 const SKILL_GROUPS = [
-  { title: "Languages", note: "What I write every day.", items: [S("Python", "python"), S("SQL", "sql"), S("JavaScript (ES6+)", "js"), S("TypeScript", "typescript"), S("HTML5", "html"), S("CSS3", "css")] },
-  { title: "Backend and testing", note: "APIs that are fast, async and tested.", items: [S("FastAPI", "fastapi"), S("Django REST Framework", "django"), S("Flask", "flask"), S("Streamlit", "streamlit"), S("RESTful APIs", "restfullapi"), S("Celery", "celery"), S("Pytest", "pytest")] },
-  { title: "AI and machine learning", note: "Models and LLM integrations.", items: [S("TensorFlow", "tensorflow"), S("Keras", "keras"), S("CNN", "cnn"), S("VGG16", "vgg16"), S("OpenCV", "opencv"), S("Pandas", "pandas"), S("Gemini API", "geminiapi"), S("Groq API", "groqapi"), S("OpenRouter API", "openrouterapi")] },
-  { title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: [S("PostgreSQL", "postgresql"), S("MySQL", "mysql"), S("Redis", "redis"), S("Firebase", "firebase"), S("Schema Design", "scheemadesign"), S("Deep SQL Querying", "deepsql"), S("JWT Authentication", "jwt"), S("Google OAuth", "googleauth")] },
-  { title: "Frontend", note: "Responsive React interfaces.", items: [S("React.js", "react"), S("Tailwind CSS", "tailwind"), S("Node.js", "node"), S("Responsive Web Design", "responsive")] },
-  { title: "DevOps and tools", note: "From commit to live deployment.", items: [S("Docker", "docker"), S("Git", "git"), S("GitHub Actions (CI/CD)", "github"), S("Render", "render"), S("Vercel", "vercel"), S("Postman", "postman"), S("Android Studio (APK)", "androidstudio")] },
-  { title: "Java (secondary)", note: "Spring Boot projects on the side.", items: [S("Java", "java"), S("Spring Boot", "springboot"), S("Spring Security", "springsecurity"), S("Spring Data JPA", "springdatajpa"), S("Maven", "maven"), S("JUnit", "junit")] },
+  { c: "#fbbf24", title: "Languages", note: "What I write every day.", items: [S("Python", "python"), S("SQL", "sql"), S("JavaScript (ES6+)", "js"), S("TypeScript", "typescript"), S("HTML5", "html"), S("CSS3", "css")] },
+  { c: "#34d399", title: "Backend and testing", note: "APIs that are fast, async and tested.", items: [S("FastAPI", "fastapi"), S("Django REST Framework", "django"), S("Flask", "flask"), S("Streamlit", "streamlit"), S("RESTful APIs", "restfullapi"), S("Celery", "celery"), S("Pytest", "pytest")] },
+  { c: "#f472b6", title: "AI and machine learning", note: "Models and LLM integrations.", items: [S("TensorFlow", "tensorflow"), S("Keras", "keras"), S("CNN", "cnn"), S("VGG16", "vgg16"), S("OpenCV", "opencv"), S("Pandas", "pandas"), S("Gemini API", "geminiapi"), S("Groq API", "groqapi"), S("OpenRouter API", "openrouterapi")] },
+  { c: "#22d3ee", title: "Databases and auth", note: "Normalised schemas, caching, secure login.", items: [S("PostgreSQL", "postgresql"), S("MySQL", "mysql"), S("Redis", "redis"), S("Firebase", "firebase"), S("Schema Design", "scheemadesign"), S("Deep SQL Querying", "deepsql"), S("JWT Authentication", "jwt"), S("Google OAuth", "googleauth")] },
+  { c: "#60a5fa", title: "Frontend", note: "Responsive React interfaces.", items: [S("React.js", "react"), S("Tailwind CSS", "tailwind"), S("Node.js", "node"), S("Responsive Web Design", "responsive")] },
+  { c: "#fb923c", title: "DevOps and tools", note: "From commit to live deployment.", items: [S("Docker", "docker"), S("Git", "git"), S("GitHub Actions (CI/CD)", "github"), S("Render", "render"), S("Vercel", "vercel"), S("Postman", "postman"), S("Android Studio (APK)", "androidstudio")] },
+  { c: "#f87171", title: "Java (secondary)", note: "Spring Boot projects on the side.", items: [S("Java", "java"), S("Spring Boot", "springboot"), S("Spring Security", "springsecurity"), S("Spring Data JPA", "springdatajpa"), S("Maven", "maven"), S("JUnit", "junit")] },
 ];
 
 const MARQUEE = [
@@ -411,42 +411,76 @@ function Typewriter() {
   );
 }
 
+const CODE = [
+  [["t-k", "@router"], ["", "."], ["t-f", "get"], ["", "("], ["t-s", '"/workouts/{member_id}"'], ["", ")"]],
+  [["t-k", "async def "], ["t-f", "list_workouts"], ["", "(member_id: "], ["t-n", "int"], ["", "):"]],
+  [["", "    cached = "], ["t-k", "await "], ["", "redis.get(key)"]],
+  [["", "    "], ["t-k", "if "], ["", "cached:"]],
+  [["", "        "], ["t-k", "return "], ["", "json.loads(cached)"]],
+  [["", "    rows = "], ["t-k", "await "], ["", "db.fetch_workouts(member_id)"]],
+  [["", "    "], ["t-k", "await "], ["", "redis.set(key, json.dumps(rows), ex="], ["t-n", "60"], ["", ")"]],
+  [["", "    "], ["t-k", "return "], ["", "rows"]],
+];
+
 function Hero() {
   return (
     <section id="home" className="hero">
       <BlackHoleVideo />
-      <div className="wrap hero-inner">
-        <p className="avail">
-          <img src="/rahul-profile.jpg" alt="Rahul S" />
-          <span>
-            <strong>Rahul S</strong>
-            <small>
-              <i className="pulse" />
-              Open to Python developer roles
-            </small>
-          </span>
-        </p>
+      <div className="wrap hero-grid">
+        <div className="hero-copy">
+          <p className="avail">
+            <img src="/rahul-profile.jpg" alt="Rahul S" />
+            <span>
+              <strong>Rahul S</strong>
+              <small>
+                <i className="pulse" />
+                Open to Python developer roles
+              </small>
+            </span>
+          </p>
 
-        <h1>
-          <span className="h1-a">Python products,</span>
-          <span className="h1-b">built end to end.</span>
-        </h1>
+          <h1>
+            <span className="h1-a">Python products,</span>
+            <span className="h1-b">built end to end.</span>
+          </h1>
 
-        <p className="role-line">
-          Python Full Stack Developer building <Typewriter />
-        </p>
+          <p className="role-line">
+            Python Full Stack Developer building <Typewriter />
+          </p>
 
-        <p className="hero-lead">
-          I design the database, write the API in FastAPI, Django REST Framework or Flask, build the React.js interface and ship it
-          with Docker and GitHub Actions. I also wire LLM APIs and CNN models into real products.
-        </p>
+          <p className="hero-lead">
+            I design the database, write the API in FastAPI, Django REST Framework or Flask, build the React.js interface and ship it
+            with Docker and GitHub Actions. I also wire LLM APIs and CNN models into real products.
+          </p>
 
-        <div className="hero-actions">
-          <a className="btn btn-coral" href="#python">Explore Python projects</a>
-          <a className="btn btn-glass" href="#contact">Contact me</a>
+          <div className="hero-actions">
+            <a className="btn btn-coral" href="#python">Explore Python projects</a>
+            <a className="btn btn-glass" href="#contact">Contact me</a>
+          </div>
+
+          <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
         </div>
 
-        <p className="hero-where">Bengaluru, Karnataka. B.E. CSE 2026, 8.00 CGPA.</p>
+        <div className="code" aria-hidden="true">
+          <div className="code-bar">
+            <i /><i /><i />
+            <span>gymsync/routes.py</span>
+          </div>
+          <pre>
+            {CODE.map((line, i) => (
+              <div key={i} className="ln">
+                {line.map(([c, t], j) => (
+                  <span key={j} className={c}>{t}</span>
+                ))}
+              </div>
+            ))}
+          </pre>
+          <div className="code-foot">
+            <span style={{ "--c": "#34d399" }}>FastAPI</span>
+            <span style={{ "--c": "#fb7185" }}>Redis cache</span>
+            <span style={{ "--c": "#22d3ee" }}>PostgreSQL</span>
+          </div>
+        </div>
       </div>
       <Marquee />
     </section>
@@ -495,7 +529,7 @@ function About() {
           </Reveal>
 
           {STATS.map((s, i) => (
-            <Reveal key={s.label} className={`card b-stat s${i}`}>
+            <Reveal key={s.label} className="card b-stat" style={{ "--c": ["#22d3ee", "#f472b6", "#fbbf24", "#34d399"][i] }}>
               <strong>{s.big}</strong>
               <em>{s.label}</em>
               <span>{s.text}</span>
@@ -531,7 +565,7 @@ function Skills() {
         <Head title="Skills" intro="Python at the core, with the frontend, data and DevOps pieces to ship it." />
         <div className="sk-grid">
           {SKILL_GROUPS.map((g) => (
-            <Reveal key={g.title} className="card sk-card">
+            <Reveal key={g.title} className="card sk-card" style={{ "--c": g.c }}>
               <div className="sk-head">
                 <h3>{g.title}</h3>
                 <span className="sk-count">{g.items.length}</span>
