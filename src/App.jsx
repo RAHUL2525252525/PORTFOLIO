@@ -12,7 +12,8 @@ import PlantDiseaseDetection from "./projects/PlantDiseaseDetection";
 import { sortGlobImages } from "./projects/galleryUtils";
 
 import "./index.css";
-
+import "./space.css";
+import { StarsCanvas, BlackHoleVideo, Security } from "./Space";
 /* ---------- PROJECT PREVIEW IMAGES (folder names are case-sensitive on Linux hosts) ---------- */
 
 const shopsphereRaw = import.meta.glob("./assets/projects/shopsphere/*.png", { eager: true, import: "default" });
