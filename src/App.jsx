@@ -361,36 +361,94 @@ function Typewriter() {
   );
 }
 
-const CODE = [
-  "@router.get('/workouts/{member_id}')",
-  "async def list_workouts(member_id: int):",
-  "    cached = await redis.get(key)",
-  "    if cached: return json.loads(cached)",
-  "    rows = await db.fetch_workouts(member_id)",
-  "    await redis.set(key, json.dumps(rows), ex=60)",
-  "    return rows",
+const HERO_TABS = [
+  {
+    id: "cache",
+    file: "gymsync/routes.py",
+    badge: "200 OK · 1.4ms Redis",
+    metrics: [
+      ["FastAPI", "Async API"],
+      ["Redis", "Cache Layer"],
+      ["Postgres", "Normalized"],
+    ],
+    lines: [
+      "@router.get('/workouts/{member_id}')",
+      "async def list_workouts(member_id: int):",
+      "    cached = await redis.get(key)",
+      "    if cached: return json.loads(cached)",
+      "    rows = await db.fetch_workouts(member_id)",
+      "    await redis.set(key, json.dumps(rows), ex=60)",
+      "    return rows",
+    ],
+  },
+  {
+    id: "auth",
+    file: "resumeiq/auth_jwt.py",
+    badge: "JWT + RBAC",
+    metrics: [
+      ["DRF", "Token Auth"],
+      ["Celery", "PDF Queue"],
+      ["MySQL", "Indexed"],
+    ],
+    lines: [
+      "class CandidateMatchView(APIView):",
+      "    permission_classes = [IsAuthenticated]",
+      "    def post(self, request):",
+      "        job = parse_resume_task.delay(request.data['file_id'])",
+      "        return Response({'task_id': job.id}, status=202)",
+    ],
+  },
+  {
+    id: "ops",
+    file: ".github/workflows/ship.yml",
+    badge: "CI Green · Docker",
+    metrics: [
+      ["Pytest", "Unit Gate"],
+      ["Docker", "Multi-Stage"],
+      ["Render", "Zero-Downtime"],
+    ],
+    lines: [
+      "jobs:",
+      "  ship:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - run: pytest -q && docker build -t app:latest .",
+    ],
+  },
 ];
 
 function Hero() {
+  const [tabId, setTabId] = useState("cache");
+  const [copied, setCopied] = useState(false);
+  const activeTab = HERO_TABS.find((t) => t.id === tabId) || HERO_TABS[0];
+
+  const copySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(activeTab.lines.join("\n"));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
     <section id="home" className="hero">
       <HeroVideoStage />
       <div className="wrap hero-layout">
         <div className="hero-left">
-          <div className="identity-plate">
-            <img src="/rahul-profile.jpg" alt="Rahul S" />
-            <div className="identity-text">
-              <div className="identity-top">
-                <strong>Rahul S</strong>
-                <span className="role-chip">Python &amp; Full-Stack</span>
-              </div>
-              <span className="avail-sub">
-                <i className="dot" /> Open to Python &amp; Full-Stack roles
-              </span>
-            </div>
+          <div className="hero-eyebrow-row">
+            <span className="eyebrow-tag">BENGALURU · PYTHON FULL-STACK &amp; AI</span>
+            <span className="avail-pill"><i className="dot" /> Open to roles</span>
           </div>
 
-          <p className="eyebrow-tag">SYSTEM ARCHITECT · BANGALORE</p>
+          <div className="hero-author-line">
+            <img src="/rahul-profile.jpg" alt="Rahul S" />
+            <div>
+              <div className="hero-name">Rahul S</div>
+              <div className="hero-role-line">Backend · React.js · Docker · LLM &amp; CNN</div>
+            </div>
+          </div>
 
           <h1>
             End-to-end <em>Python</em> systems, shipped clean.
@@ -401,36 +459,57 @@ function Hero() {
           </p>
 
           <p className="hero-copy">
-            Database schemas, async APIs in FastAPI / Django REST / Flask, React.js frontends, Docker CI/CD, and applied LLM &amp; CNN pipelines.
+            Relational schemas, async APIs in FastAPI, Django REST &amp; Flask, React.js interfaces, CI/CD pipelines, and applied AI workflows.
           </p>
 
           <div className="hero-btns">
-            <a className="btn-primary" href="#projects">View Projects</a>
+            <a className="btn-primary" href="#projects">Explore 8 Live Builds</a>
             <a className="btn-ghost" href="#skills">Skill Matrix</a>
           </div>
 
-          <div className="hero-meta">
-            <span>Bengaluru, IN</span>
-            <span>B.E. CSE 2026</span>
-            <span>8.00 CGPA</span>
+          <div className="hero-proof-strip">
+            <div><strong>2026</strong><span>B.E. CSE</span></div>
+            <div><strong>8.00</strong><span>CGPA</span></div>
+            <div><strong>3×</strong><span>Internships</span></div>
+            <div><strong>90%</strong><span>CNN Acc</span></div>
           </div>
         </div>
 
-        <aside className="terminal-panel" aria-label="Code preview">
+        <aside className="terminal-panel hero-deck" aria-label="Interactive architecture proof">
+          <div className="deck-tabs" role="tablist">
+            {HERO_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={t.id === activeTab.id}
+                className={t.id === activeTab.id ? "on" : ""}
+                onClick={() => setTabId(t.id)}
+              >
+                {t.file.split("/").pop()}
+              </button>
+            ))}
+            <button type="button" className="deck-copy" onClick={copySnippet}>
+              {copied ? "Copied ✓" : "Copy"}
+            </button>
+          </div>
+
           <div className="terminal-head">
             <span className="dots"><i /><i /><i /></span>
-            <code>gymsync/routes.py</code>
-            <span className="status-tag">200 OK · Redis</span>
+            <code>{activeTab.file}</code>
+            <span className="status-tag">{activeTab.badge}</span>
           </div>
+
           <pre className="terminal-body">
-            {CODE.map((line, idx) => (
+            {activeTab.lines.map((line, idx) => (
               <div key={idx}><span>{String(idx + 1).padStart(2, "0")}</span>{line}</div>
             ))}
           </pre>
+
           <div className="terminal-metrics">
-            <div><strong>FastAPI</strong><small>Async API</small></div>
-            <div><strong>Redis</strong><small>Cache Layer</small></div>
-            <div><strong>Postgres</strong><small>Normalized</small></div>
+            {activeTab.metrics.map(([top, sub]) => (
+              <div key={top}><strong>{top}</strong><small>{sub}</small></div>
+            ))}
           </div>
         </aside>
       </div>
